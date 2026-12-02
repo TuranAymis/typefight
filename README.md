@@ -1,3 +1,31 @@
+## Canlı Proje Özeti
+
+> Son güncelleme: 2026-12-02. Kaynak: GitHub Projects "Otonom Yazılım Merkezi" (bu repo için görev sayımı) ve Notion ana sayfası.
+
+### Durum
+
+Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor; staging D1 migration ve production hazırlığı bekliyor.
+
+### Son Tamamlananlar
+
+- Simülatör sonuç ekranı 360 px genişlikte taşmadan çalışıyor; WPM görünür
+- Kozmetik efektler, 20 sn onboarding düellosu ve Web Audio sesleri eklendi
+- Analytics (7 anonim olay), reklam yer tutucuları ve smoke testi eklendi; 96 E2E geçti
+
+### Senden Beklenenler
+
+- Staging D1 migration (wrangler girişi) ve smoke testinin yeşile çevrilmesi (sahip işlemi)
+- Production D1 migration 0006/0007 ve METRICS_TOKEN / ALLOWED_ORIGINS gizli anahtarları (sahip işlemi)
+- Gauntlet modunun kapsam kararı
+- Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
+- Alpha ve kapalı beta için gerçek oyuncular
+
+**Görev sayımı (8 issue):** Fikir 0 · Sırada 1 · Karar Bekliyor 5 · Engelli 2 · Tamamlandı 0
+
+Ayrıntılı iş analizi: [`docs/PRODUCT_ANALYSIS.md`](docs/PRODUCT_ANALYSIS.md)
+
+---
+
 # TypeFight.io ⚔️
 
 Production operations: [Monitoring and post-deploy smoke test runbook](docs/monitoring.md).
