@@ -24,7 +24,11 @@ export default defineConfig({
   },
   projects: [
     // The normal site, served by the dev server.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: ['**/portal.spec.ts', '**/adProvider.spec.ts'] },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: ['**/portal.spec.ts', '**/adProvider.spec.ts'],
+    },
     // The site built with an ad provider configured (its script is stubbed by the tests).
     {
       name: 'adprovider',

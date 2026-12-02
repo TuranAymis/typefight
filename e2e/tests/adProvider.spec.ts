@@ -32,7 +32,10 @@ test('a provider ad that fills the unit stays and our ad is not shown', async ({
   await page.goto('/');
   const slot = page.locator('#ad-slot');
   await expect(slot).toHaveAttribute('data-ad-source', 'provider');
-  await expect(slot.locator('ins.adsbygoogle')).toHaveAttribute('data-ad-client', 'ca-pub-1234567890123456');
+  await expect(slot.locator('ins.adsbygoogle')).toHaveAttribute(
+    'data-ad-client',
+    'ca-pub-1234567890123456',
+  );
   await expect(slot.locator('ins.adsbygoogle')).toHaveAttribute('data-ad-slot', '1234567890');
   await page.waitForTimeout(500);
   await expect(slot).toHaveAttribute('data-ad-source', 'provider');
