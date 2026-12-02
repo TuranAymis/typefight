@@ -20,7 +20,9 @@ export const adSenseConfig = (
 };
 
 /** How the provider marked the unit: filled, unfilled (no ad for this visitor) or not decided yet. */
-export const fillOutcome = (status: string | null | undefined): 'filled' | 'unfilled' | 'pending' =>
+export const fillOutcome = (
+  status: string | null | undefined,
+): 'filled' | 'unfilled' | 'pending' =>
   status === 'filled' ? 'filled' : status === 'unfilled' ? 'unfilled' : 'pending';
 
 /** How long the provider gets to fill the unit before our own ad takes the slot. */

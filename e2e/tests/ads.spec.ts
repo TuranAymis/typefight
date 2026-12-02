@@ -23,7 +23,9 @@ test('calm screens reserve a fixed banner slot that does not move the page or ta
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', /noopener/);
   await expect(slot.locator('img')).toHaveJSProperty('complete', true);
-  expect(await slot.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  expect(
+    await slot.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
   // The unit keeps its size while the rest of the page settles (the menu itself may grow once the
   // player identity loads, which is not the banner's doing).
   const unit = slot.locator('[data-ad-placeholder]');
