@@ -1,4 +1,5 @@
 import { useAppStore } from '../../store';
+import { useRunStore } from '../../store/useRunStore';
 import { useEffect, useRef } from 'react';
 import { track } from '../../analytics';
 import { usePortalGameplay } from '../../portal';
@@ -8,7 +9,8 @@ import styles from './Screens.module.css';
 
 export const SimulatorScreen = () => {
   const setScreen = useAppStore((state) => state.setScreen);
-  const { typingState, elementRef, reset, warning, cursorEffect } = useTypingSurface();
+  const recordRun = useRunStore((state) => state.recordRun);
+  const { typingState, events, elementRef, reset, warning, cursorEffect } = useTypingSurface();
 
   const {
     targetText,
@@ -145,7 +147,11 @@ export const SimulatorScreen = () => {
         <button
           id="nav-sim-to-results"
           className={`${styles.button} ${styles.primaryButton}`}
-          onClick={() => setScreen('results')}
+          onClick={() => {
+            const log = typingState.keystrokeLog;
+            recordRun(targetText, events, log[log.length - 1]?.timestamp);
+            setScreen('results');
+          }}
         >
           Finish & View Results
         </button>

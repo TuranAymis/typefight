@@ -16,7 +16,8 @@ const record = (
 });
 
 describe('computeResult', () => {
-  it('counts corrected and uncorrected errors separately', () => {
+  it('counts corrected and uncorrected errors separately (blocking input, no Backspace)', () => {
+    // a, then x blocks, Backspace does nothing, b corrects the block, z blocks at the end.
     const result = computeResult(record('abc', ['a', 'x', 'Backspace', 'b', 'z']));
     expect(result).toMatchObject({
       typedChars: 4,
@@ -24,8 +25,28 @@ describe('computeResult', () => {
       errorChars: 2,
       correctedErrors: 1,
       uncorrectedErrors: 1,
-      backspaces: 1,
+      backspaces: 0,
+      accuracy: 25,
+    });
+  });
+
+  it('scores a blocked start like a clean run: the wrong first key blocks but does not erase the typing', () => {
+    // Spec 2.1: a wrong key does not move the cursor and the correct key that follows still counts.
+    const result = computeResult(record('the', ['x', 't', 'h', 'e']));
+    expect(result).toMatchObject({
+      correctChars: 3,
+      errorChars: 1,
+      correctedErrors: 1,
+      uncorrectedErrors: 0,
+      wpm: 0.6,
       accuracy: 50,
+    });
+  });
+
+  it('ignores presses after the text is complete', () => {
+    expect(computeResult(record('a', ['a', 'b', 'c']))).toMatchObject({
+      typedChars: 1,
+      correctChars: 1,
     });
   });
 
@@ -34,19 +55,14 @@ describe('computeResult', () => {
     expect(result).toMatchObject({ typedChars: 1, backspaces: 0, errorChars: 0 });
   });
 
-  it('counts effective backspace after a correct character', () => {
-    const result = computeResult(record('a', ['a', 'Backspace']));
+  it('does not treat Backspace as a correction: blocking input has none', () => {
+    const result = computeResult(record('ab', ['a', 'Backspace']));
     expect(result).toMatchObject({
       typedChars: 1,
-      correctChars: 0,
-      backspaces: 1,
+      correctChars: 1,
+      backspaces: 0,
       correctedErrors: 0,
     });
-  });
-
-  it('can retype after deleting a full buffer', () => {
-    const result = computeResult(record('a', ['a', 'Backspace', 'a']));
-    expect(result).toMatchObject({ typedChars: 2, correctChars: 1, backspaces: 1 });
   });
 
   it('ignores non-character keys', () => {

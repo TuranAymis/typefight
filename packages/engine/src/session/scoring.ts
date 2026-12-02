@@ -1,10 +1,5 @@
-import { normalizeTypedText } from '../text/locale';
+import { isTypableChar, normalizeTypedText } from '../text/locale';
 import type { SessionRecord, SessionResult } from './types';
-
-interface BufferedChar {
-  readonly char: string;
-  readonly wrongAtPress: boolean;
-}
 
 const round = (value: number): number =>
   Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
@@ -26,52 +21,54 @@ const computeConsistency = (times: readonly number[]): number => {
   return round(100 * (1 - Math.min(1, deviation / mean)));
 };
 
+/**
+ * Scores one run in the blocking model the simulator and duel use (spec 2.1): the cursor waits for the expected
+ * character, a wrong press is counted and blocks, Backspace does not exist, and presses after completion are ignored.
+ * Accuracy is first-attempt hits divided by all counted presses (spec 2.2).
+ */
 export const computeResult = (record: SessionRecord): SessionResult => {
   const target = normalizeTypedText(record.targetText, record.locale);
-  const buffer: BufferedChar[] = [];
   const times: number[] = [];
-  let typedChars = 0;
-  let errorChars = 0;
+  let cursor = 0; // correct characters so far; blocking input waits on this index
+  let erroredAtCursor = false;
+  let typedChars = 0; // every counted press, right or wrong
+  let errorChars = 0; // wrong presses
+  let firstAttemptHits = 0; // correct presses at an index with no earlier wrong press
+  let pendingWrong = 0; // wrong presses at the current index, not yet corrected
   let correctedErrors = 0;
-  let backspaces = 0;
 
   for (const event of record.events) {
-    if (event.key === 'Backspace') {
-      const removed = buffer.pop();
-      if (removed) {
-        backspaces += 1;
-        if (removed.wrongAtPress) correctedErrors += 1;
-      }
-      continue;
-    }
-    if (event.key.length !== 1 || buffer.length >= target.length) continue;
+    if (cursor >= target.length) break; // completed: later presses are ignored, like the reducer does
     const char = normalizeTypedText(event.key, record.locale);
-    if (char.length !== 1) continue;
-    const wrongAtPress = char !== target[buffer.length];
-    buffer.push({ char, wrongAtPress });
+    if (!isTypableChar(char, record.locale)) continue; // Shift, Backspace, Enter and other keys are not presses
     typedChars += 1;
-    if (wrongAtPress) errorChars += 1;
     times.push(event.t);
+    if (char === target[cursor]) {
+      if (!erroredAtCursor) firstAttemptHits += 1;
+      correctedErrors += pendingWrong;
+      pendingWrong = 0;
+      cursor += 1;
+      erroredAtCursor = false;
+    } else {
+      errorChars += 1;
+      pendingWrong += 1;
+      erroredAtCursor = true;
+    }
   }
 
-  const correctChars = buffer.reduce(
-    (count, entry, index) => count + (entry.char === target[index] ? 1 : 0),
-    0,
-  );
-  const uncorrectedErrors = buffer.length - correctChars;
   const minutes = record.durationMs / 60000;
   return {
-    wpm: round(minutes > 0 ? correctChars / 5 / minutes : 0),
+    wpm: round(minutes > 0 ? cursor / 5 / minutes : 0),
     rawWpm: round(minutes > 0 ? typedChars / 5 / minutes : 0),
     // Empty sessions have 0% accuracy because no keypress was measured.
-    accuracy: round(typedChars > 0 ? (100 * (typedChars - errorChars)) / typedChars : 0),
+    accuracy: round(typedChars > 0 ? (100 * firstAttemptHits) / typedChars : 0),
     consistency: computeConsistency(times),
     typedChars: round(typedChars),
-    correctChars: round(correctChars),
+    correctChars: round(cursor),
     errorChars: round(errorChars),
-    uncorrectedErrors: round(uncorrectedErrors),
+    uncorrectedErrors: round(pendingWrong),
     correctedErrors: round(correctedErrors),
-    backspaces: round(backspaces),
+    backspaces: 0, // blocking input has no Backspace (spec 2.1)
     durationMs: round(record.durationMs),
   };
 };
