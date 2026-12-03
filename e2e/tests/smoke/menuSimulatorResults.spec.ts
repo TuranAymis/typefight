@@ -5,7 +5,9 @@ import { GamePage } from '../../pages/GamePage';
 // End-to-end paths through the menu, the simulator and the results screen: navigation, the blocking error states,
 // and a full run with its counters. Other specs cover single controls; these walk the whole loop.
 
-test('every menu entry opens its screen and returns to the menu with focus on the content', async ({ page }) => {
+test('every menu entry opens its screen and returns to the menu with focus on the content', async ({
+  page,
+}) => {
   const game = new GamePage(page);
   await game.open();
 
@@ -16,7 +18,9 @@ test('every menu entry opens its screen and returns to the menu with focus on th
   await game.backToMenuFromResults();
 });
 
-test('a wrong key blocks the cursor, names the expected key, and a correct key clears the error', async ({ page }) => {
+test('a wrong key blocks the cursor, names the expected key, and a correct key clears the error', async ({
+  page,
+}) => {
   const game = new GamePage(page);
   await game.open();
   await game.openSimulator();
@@ -45,7 +49,9 @@ test('a wrong key blocks the cursor, names the expected key, and a correct key c
   await game.expectText('stat-keypresses', '6');
 });
 
-test('a full run completes, counts every hit, and the results screen returns the simulator to a fresh start', async ({ page }) => {
+test('a full run completes, counts every hit, and the results screen returns the simulator to a fresh start', async ({
+  page,
+}) => {
   const game = new GamePage(page);
   await game.open();
   await game.openSimulator();
@@ -71,7 +77,9 @@ test('a full run completes, counts every hit, and the results screen returns the
   await expect(page.getByRole('textbox', { name: 'Yazma alanı' })).toBeFocused();
 });
 
-test('the results screen reports the finished run: a wrong first key is corrected and lowers accuracy', async ({ page }) => {
+test('the results screen reports the finished run: a wrong first key is corrected and lowers accuracy', async ({
+  page,
+}) => {
   const game = new GamePage(page);
   await game.open();
   await game.openSimulator();
