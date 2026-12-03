@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { DUEL_SCENARIOS, SCENARIO_TEXT } from './support/duelScenarios';
-import { TEXT, ghostRecord, startBody, mockPlayer, press } from './support/duelMocks';
-import { openDuel } from './support/navigation';
+import { DUEL_SCENARIOS, SCENARIO_TEXT } from '../support/duelScenarios';
+import { TEXT, ghostRecord, startBody, mockPlayer, press } from '../support/duelMocks';
+import { openDuel } from '../support/navigation';
 
 test('duel flow: find opponent, countdown, fight with live HP, result, rematch and new opponent', async ({
   page,

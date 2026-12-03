@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { GlitchEffect, KeyEvent, SessionRecord } from '@typefight/engine';
-import GLITCH_CONFIG from '../../packages/texts/src/glitch.json' with { type: 'json' };
-import { OVERCLOCK_SCENARIO } from './support/glitchScenario';
-import { mockPlayer, startBody } from './support/duelMocks';
-import { openDuel } from './support/navigation';
+import GLITCH_CONFIG from '../../../packages/texts/src/glitch.json' with { type: 'json' };
+import { OVERCLOCK_SCENARIO } from '../support/glitchScenario';
+import { mockPlayer, startBody } from '../support/duelMocks';
+import { openDuel } from '../support/navigation';
 
 const TEXT = OVERCLOCK_SCENARIO.text;
 const setup = async (page: Page, effect: GlitchEffect, ghostKeys = 'noise ') => {

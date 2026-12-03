@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installFakeAudio, playedSounds } from './support/audio';
-import { TEXT, mockPlayer, startBody } from './support/duelMocks';
-import { openDuel, registerNickname } from './support/navigation';
+import { installFakeAudio, playedSounds } from '../support/audio';
+import { TEXT, mockPlayer, startBody } from '../support/duelMocks';
+import { openDuel, registerNickname } from '../support/navigation';
 
 const TUTORIAL_TEXT = 'find your rhythm each word lands a hit stay calm and keep typing';
 

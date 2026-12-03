@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { TEXT, startBody } from './support/duelMocks';
+import { TEXT, startBody } from '../support/duelMocks';
 
 // These tests run against the CrazyGames build (see the "portal" project in playwright.config.ts):
 // built, relative asset paths, the portal SDK stubbed, and the API on another origin.

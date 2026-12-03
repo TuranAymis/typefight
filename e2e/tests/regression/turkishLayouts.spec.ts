@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ghostRecord, mockPlayer, startBody } from './support/duelMocks';
-import { openDuel, registerNickname } from './support/navigation';
+import { ghostRecord, mockPlayer, startBody } from '../support/duelMocks';
+import { openDuel, registerNickname } from '../support/navigation';
 
 // Every Turkish letter plus both i's, and a space: ı, i, ç, ğ, ö, ş, ü.
 const TEXT = 'ışık çağ süt öğe iğ';
