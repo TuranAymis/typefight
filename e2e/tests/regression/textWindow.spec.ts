@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openDuel } from './support/navigation';
+import { openDuel } from '../support/navigation';
 
 // One-letter words keep the damage low so the opponent is not knocked out while we scroll.
 const LONG_TEXT = Array.from({ length: 100 }, (_, i) => 'abcdefghijklmnopqrstuvwxyz'[i % 26]).join(

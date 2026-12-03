@@ -1,6 +1,6 @@
-import { test, expect } from './support/regression';
-import { openDuel, registerNickname } from './support/navigation';
-import ONBOARDING from '../../packages/texts/src/onboarding.json' with { type: 'json' };
+import { test, expect } from '../support/regression';
+import { openDuel, registerNickname } from '../support/navigation';
+import ONBOARDING from '../../../packages/texts/src/onboarding.json' with { type: 'json' };
 
 for (const [screen, back] of [
   ['simulator', 'nav-sim-to-menu'],

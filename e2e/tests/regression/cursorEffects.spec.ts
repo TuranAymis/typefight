@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openDuel } from './support/navigation';
+import { openDuel } from '../support/navigation';
 
 for (const effectId of ['pulse', 'neon-trail', 'ember']) {
   test(`${effectId}: saves an unlocked effect and uses it in simulator and duel`, async ({

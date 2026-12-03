@@ -1,4 +1,4 @@
-import { test, expect } from './support/regression';
+import { test, expect } from '../support/regression';
 
 test.use({ viewport: { width: 360, height: 740 } });
 

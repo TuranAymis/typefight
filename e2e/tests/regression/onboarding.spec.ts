@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockPlayer, startBody } from './support/duelMocks';
-import { registerNickname } from './support/navigation';
+import { mockPlayer, startBody } from '../support/duelMocks';
+import { registerNickname } from '../support/navigation';
 
 const TUTORIAL_TEXT = 'find your rhythm each word lands a hit stay calm and keep typing';
 

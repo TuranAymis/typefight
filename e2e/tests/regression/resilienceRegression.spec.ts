@@ -1,6 +1,6 @@
-import { test, expect, EMPTY_PROFILE } from './support/regression';
-import { mockPlayer, startBody, TEXT } from './support/duelMocks';
-import { openDuel, registerNickname } from './support/navigation';
+import { test, expect, EMPTY_PROFILE } from '../support/regression';
+import { mockPlayer, startBody, TEXT } from '../support/duelMocks';
+import { openDuel, registerNickname } from '../support/navigation';
 
 for (const failure of ['http', 'network'] as const) {
   test(`player creation ${failure} failure is readable and can be retried`, async ({ page }) => {

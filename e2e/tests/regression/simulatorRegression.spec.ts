@@ -1,5 +1,5 @@
-import { test, expect } from './support/regression';
-import { TEXT } from './support/duelMocks';
+import { test, expect } from '../support/regression';
+import { TEXT } from '../support/duelMocks';
 
 test('blocking errors and Backspace preserve progress; reset clears the counters', async ({
   page,

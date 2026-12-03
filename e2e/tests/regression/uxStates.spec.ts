@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { TEXT, mockPlayer, startBody } from './support/duelMocks';
-import { openDuel, registerNickname } from './support/navigation';
+import { TEXT, mockPlayer, startBody } from '../support/duelMocks';
+import { openDuel, registerNickname } from '../support/navigation';
 
 const profileBody = {
   playerId: 'p1',
