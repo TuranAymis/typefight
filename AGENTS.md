@@ -24,7 +24,7 @@ The following stack is strictly fixed. Do not replace, upgrade, or add alternati
   - **No UI component libraries (no MUI, Shadcn, Chakra, etc.), no Tailwind CSS.**
   - **No localStorage/sessionStorage.** Client persistence will use IndexedDB in a later phase.
 
-> Source of truth for scope and stack is the Trello board (Project Lab, `TypeFight` cards). Where `docs/spec.md` disagrees on backend/monorepo, the Trello cards win.
+> The stack in this section wins where `docs/spec.md` disagrees on backend/monorepo. Task tracking lives in GitHub Issues and the "Otonom Yazılım Merkezi" GitHub Project; the old Trello cards are archived and no longer used.
 
 ---
 
@@ -130,3 +130,25 @@ keystroke timing data used for anti-cheat.
 Do not add any npm package without asking first. State what it does,
 why the standard library or existing stack cannot cover it, and its
 bundle cost.
+
+## 10. Commands
+
+- Install: `npm ci` (Node 22, npm workspaces)
+- Dev server: `npm run dev`
+- Quality: `npm run format:check`, `npm run lint`, `npm run typecheck` (all three: `npm run check`)
+- Unit tests: `npm test`; engine coverage: `npm run test:engine`
+- E2E (Playwright, page objects, smoke/regression): `npm run test:e2e` (first run: `npx playwright install chromium`)
+- Build: `npm run build`; CrazyGames portal build: `npm run build:crazygames`; script tests: `npm run test:scripts`
+- Smoke test against a deployed API/web: `npm run smoke` (see `docs/monitoring.md`)
+
+## 11. CI and Deployment
+
+- `.github/workflows/ci.yml` runs on every pull request and push to `main`: format check, lint, typecheck, unit tests, engine coverage, E2E, builds and portal build checks.
+- `.github/workflows/deploy-staging.yml` runs on every push to `main`: applies staging D1 migrations, deploys the staging API Worker and the web app to Cloudflare Pages (staging), then runs the smoke test. A merge to `main` therefore deploys staging and migrates the staging database.
+
+## 12. Project Tracking and Documentation
+
+- Tasks: GitHub Issues in this repository, titled `[TFIGHT] [No] - Task`, tracked on the "Otonom Yazılım Merkezi" GitHub Project (#2). Trello and Notion are not used (old records are archived in `docs/PRODUCT_ANALYSIS.md`).
+- Live status: the `## Canlı Proje Özeti` block at the top of `README.md`; update it when a task is done or moves to `Karar Bekliyor` (decision needed).
+- Product analysis: `docs/PRODUCT_ANALYSIS.md`. Technical specs: `docs/specs/` (the authoritative game design stays in `docs/spec.md`). Technical decisions: `docs/DECISIONS.md`.
+- This repository is public: never put local paths, personal e-mail addresses or legal discussion in issues, PRs or files.

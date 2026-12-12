@@ -1,28 +1,26 @@
 ## Canlı Proje Özeti
 
-> Son güncelleme: 2026-12-02. Kaynak: GitHub Projects "Otonom Yazılım Merkezi" (bu repo için görev sayımı) ve Notion ana sayfası.
+> Son güncelleme: 2026-12-12. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
 
 ### Durum
 
-Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor; staging D1 migration ve production hazırlığı bekliyor.
+Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor. Staging ve production API hazır: D1 migration'ları 0001–0007 iki ortamda uygulandı, production API smoke 10/10 geçti (3 Aralık). Web production alan adı henüz uygulamaya bağlı değil. `main` (`2c6f2bd`) için CI ve staging deploy başarılı (3 Aralık).
 
 ### Son Tamamlananlar
 
-- Simülatör sonuç ekranı 360 px genişlikte taşmadan çalışıyor; WPM görünür
-- Kozmetik efektler, 20 sn onboarding düellosu ve Web Audio sesleri eklendi
-- Analytics (7 anonim olay), reklam yer tutucuları ve smoke testi eklendi; 96 E2E geçti
+- Production D1 migration, secret'lar ve yayın öncesi API kontrolü (`[TFIGHT] [07]`, `[TFIGHT] [08]`, 3 Aralık)
+- Staging D1 migration'ları ve staging smoke testi yeşil (`[TFIGHT] [06]`, 3 Aralık)
+- Gauntlet modu v1.0 kapsamından çıkarıldı (`[TFIGHT] [04]`, 2 Aralık)
+- Oyun sayfası POM'u; E2E smoke ve regression olarak ayrıldı (`[TFIGHT] [01]`, PR #11, 3 Aralık)
+- Menü, simülatör ve sonuç ekranı E2E; bloklayan modelde skor hatası düzeltildi (`[TFIGHT] [02]`, PR #10, 2 Aralık)
 
 ### Senden Beklenenler
 
-- Staging D1 migration (wrangler girişi) ve smoke testinin yeşile çevrilmesi (sahip işlemi)
-- Production D1 migration 0006/0007 ve METRICS_TOKEN / ALLOWED_ORIGINS gizli anahtarları (sahip işlemi)
-- Gauntlet modunun kapsam kararı
+- `[TFIGHT] [05]` (#6): 05.11 tasarım değişikliklerinin canlı görsel kontrolü; önce web production alan adının uygulamaya bağlanması gerekiyor
 - Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
 - Alpha ve kapalı beta için gerçek oyuncular
 
-**Görev sayımı (8 issue):** Fikir 0 · Sırada 1 · Karar Bekliyor 5 · Engelli 2 · Tamamlandı 0
-
-Ayrıntılı iş analizi: [`docs/PRODUCT_ANALYSIS.md`](docs/PRODUCT_ANALYSIS.md)
+Ayrıntılı iş analizi: [`docs/PRODUCT_ANALYSIS.md`](docs/PRODUCT_ANALYSIS.md) · Kararlar: [`docs/DECISIONS.md`](docs/DECISIONS.md) · Şartnameler: [`docs/specs/`](docs/specs/)
 
 ---
 
