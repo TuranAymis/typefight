@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:reset:local": "node -e \"require('fs').rmSync('.wrangler/state',{recursive:true,force:true})\" && wrangler d1 migrations apply DB --local",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "deploy:staging": "wrangler deploy --env staging"

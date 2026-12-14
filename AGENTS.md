@@ -135,6 +135,7 @@ bundle cost.
 
 - Install: `npm ci` (Node 22, npm workspaces)
 - Dev server: `npm run dev`
+- Fully local (no cloud, no Docker): `npm run setup:local` (local D1 migrations), then `npm run dev:api` + `npm run dev`; reset with `npm run db:reset:local`. See `docs/LOCAL_DEV.md`
 - Quality: `npm run format:check`, `npm run lint`, `npm run typecheck` (all three: `npm run check`)
 - Unit tests: `npm test`; engine coverage: `npm run test:engine`
 - E2E (Playwright, page objects, smoke/regression): `npm run test:e2e` (first run: `npx playwright install chromium`)

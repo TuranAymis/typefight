@@ -12,6 +12,10 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @typefight/web",
+    "dev:api": "npm run dev -w @typefight/api",
+    "setup:local": "npm run db:migrate:local",
+    "db:migrate:local": "npm run db:migrate:local -w @typefight/api",
+    "db:reset:local": "npm run db:reset:local -w @typefight/api",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
