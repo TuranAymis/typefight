@@ -14,5 +14,6 @@ Technical decisions are recorded here in three parts: decision, reason, alternat
 | – | Phones not supported for now; Q keyboard only (F keyboard ignored) | On-screen keyboard does not open | – | `docs/PRODUCT_ANALYSIS.md` |
 | 2026-12-02 | Gauntlet mode removed from v1.0 scope | – | – | issue #5 (`[TFIGHT] [04]`) |
 | – | Every new npm package needs approval | Bundle cost and fixed stack | – | `AGENTS.md` §9 |
+| 2026-12-14 | Development and tests run locally: Worker + D1 in `wrangler dev` local mode (`npm run setup:local`), no Docker; cloud staging/prod D1 is not used in development. The hosting choice for going live is decided with Turan at go-live | Turan's general rule (2026-12-14): every project runs locally, hosting is chosen at go-live; wrangler local mode was preferred over Docker with Turan's approval because it is the same runtime and D1 (SQLite) | Another database in Docker, or wrangler inside a container | `docs/LOCAL_DEV.md`, otonom-merkez `claude/ortak-kurallar.md`, PR #13 |
 
 > TODO (Turan): add the decision date for rows marked "–" if you know it.
