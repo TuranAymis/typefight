@@ -26,7 +26,7 @@
 }
 
 .badgeGauntlet {
-  background: rgba(252, 238, 10, 0.12);
+  background: rgba(255, 194, 77, 0.12);
   border-color: var(--accent-amber);
   color: var(--accent-amber);
 }
@@ -224,7 +224,8 @@
   text-shadow: 0 0 8px rgba(61, 224, 255, 0.4);
 }
 
-.charCursor {
+/* Two classes: the cursor must win over .charRemaining and the glitch-word colour on the same letter. */
+.typingContainer .charCursor {
   color: var(--bg-primary);
   background-color: #fff;
   border-radius: 0;
@@ -234,7 +235,7 @@
 
 .charCursorError {
   background-color: var(--accent-pink) !important;
-  color: #fff !important;
+  color: var(--bg-primary) !important;
   box-shadow: 0 0 12px var(--accent-pink);
   animation: none;
 }
@@ -315,6 +316,10 @@
   width: 100%;
   max-width: 360px;
   text-align: left;
+}
+
+.nicknameForm + .nicknameForm {
+  margin-top: 2.5rem;
 }
 
 .nicknameInput {
@@ -637,6 +642,7 @@
 .cursor-effects {
   list-style: none;
   padding: 0;
+  margin-top: 0.75rem;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1rem;
