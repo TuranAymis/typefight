@@ -1,6 +1,6 @@
 ## Canlı Proje Özeti
 
-> Son güncelleme: 2026-12-15. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
+> Son güncelleme: 2026-12-16. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
 
 ### Durum
 

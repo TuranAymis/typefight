@@ -109,6 +109,11 @@ for (const viewport of VIEWPORTS) {
       await shoot(page, 'simulator');
       await page.keyboard.press('z');
       await expect(page.locator('#error-indicator')).toBeVisible();
+      // The error cursor is steady; only the normal cursor blinks.
+      await expect(page.locator('#screen-simulator [class*="charCursorError"]')).toHaveCSS(
+        'animation-name',
+        'none',
+      );
       await shoot(page, 'simulator-error');
       await page.locator('#nav-sim-to-results').click();
       await expect(page.locator('#run-results')).toBeVisible();

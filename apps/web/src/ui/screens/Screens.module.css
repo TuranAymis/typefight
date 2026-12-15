@@ -233,7 +233,7 @@
   animation: cursorBlink 1s infinite alternate;
 }
 
-.charCursorError {
+.typingContainer .charCursorError {
   background-color: var(--accent-pink) !important;
   color: var(--bg-primary) !important;
   box-shadow: 0 0 12px var(--accent-pink);
