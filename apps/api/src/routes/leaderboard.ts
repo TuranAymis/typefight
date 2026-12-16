@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { bearerToken, findPlayerByToken } from '../auth';
+import type { Database } from '../db';
 import type { AppContext } from '../types';
 
 export const leaderboard = new Hono<AppContext>();
@@ -48,7 +49,7 @@ const BEST_RUNS = `
   SELECT player_id, nickname, wpm, accuracy FROM best WHERE position = 1`;
 
 const loadTop = async (
-  db: D1Database,
+  db: Database,
   lang: string,
   since: number,
   limit: number,
@@ -67,7 +68,7 @@ const loadTop = async (
 };
 
 const loadRankOf = async (
-  db: D1Database,
+  db: Database,
   lang: string,
   since: number,
   playerId: string,
@@ -79,7 +80,7 @@ const loadRankOf = async (
   if (!mine) return null;
   const ahead = await db
     .prepare(
-      `SELECT COUNT(*) AS total FROM (${BEST_RUNS}) WHERE wpm > ? OR (wpm = ? AND nickname < ?)`,
+      `SELECT COUNT(*) AS total FROM (${BEST_RUNS}) AS runs WHERE wpm > ? OR (wpm = ? AND nickname < ?)`,
     )
     .bind(lang, MIN_RANKED_ACCURACY, since, mine.wpm, mine.wpm, mine.nickname)
     .first<{ total: number }>();

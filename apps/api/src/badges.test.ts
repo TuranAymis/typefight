@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- test responses are loosely typed JSON */
 import { BADGES } from '@typefight/texts';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { awardBadges } from './badges';
 import { createApp } from './index';
-import { createTestDb, type TestDb } from './test/d1';
+import { closeTestDb, createTestDb, type TestDb } from './test/db';
 
 let db: TestDb;
 let now = 7_000_000;
@@ -18,7 +18,7 @@ const call = async (
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   const init: RequestInit = { method, headers };
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
-  const response = await app.request(path, init, { DB: db.d1 });
+  const response = await app.request(path, init, { DB: db.database });
   return { status: response.status, json: (await response.json()) as Record<string, any> };
 };
 
@@ -27,11 +27,11 @@ const createPlayer = async () => {
   return { token: response.json.deviceToken as string, id: response.json.playerId as string };
 };
 
-const addRun = (
+const addRun = async (
   playerId: string,
   options: { wpm?: number; accuracy?: number; durationMs?: number; verified?: number } = {},
 ) =>
-  db.raw
+  await db.raw
     .prepare(
       `INSERT INTO sessions (id, player_id, mode, lang, text_id, target_text, seed, token_hash, status,
          started_at, submitted_at, duration_ms, wpm, accuracy, verified)
@@ -46,23 +46,25 @@ const addRun = (
       options.verified ?? 1,
     );
 
-const addDuels = (playerId: string, won: number, lost = 0) => {
+const addDuels = async (playerId: string, won: number, lost = 0) => {
   const insert = db.raw.prepare(
     'INSERT INTO duels (id, player_id, winner, created_at) VALUES (?, ?, ?, 1)',
   );
-  for (let i = 0; i < won; i += 1) insert.run(crypto.randomUUID(), playerId, 'player');
-  for (let i = 0; i < lost; i += 1) insert.run(crypto.randomUUID(), playerId, 'opponent');
+  for (let i = 0; i < won; i += 1) await insert.run(crypto.randomUUID(), playerId, 'player');
+  for (let i = 0; i < lost; i += 1) await insert.run(crypto.randomUUID(), playerId, 'opponent');
 };
 
-const earned = (playerId: string): string[] =>
+const earned = async (playerId: string): Promise<string[]> =>
   (
-    db.raw
+    (await db.raw
       .prepare('SELECT badge_id FROM badges WHERE player_id = ? ORDER BY badge_id')
-      .all(playerId) as { badge_id: string }[]
+      .all(playerId)) as { badge_id: string }[]
   ).map((row) => row.badge_id);
 
-beforeEach(() => {
-  db = createTestDb();
+afterAll(closeTestDb);
+
+beforeEach(async () => {
+  db = await createTestDb();
   now = 7_000_000;
 });
 
@@ -76,29 +78,29 @@ describe('badge definitions', () => {
 describe('awardBadges', () => {
   it('awards nothing to a new player', async () => {
     const me = await createPlayer();
-    expect(await awardBadges(db.d1, me.id, now)).toEqual([]);
+    expect(await awardBadges(db.database, me.id, now)).toEqual([]);
   });
 
   it('awards duel badges at their thresholds and each only once', async () => {
     const me = await createPlayer();
-    addDuels(me.id, 0, 1);
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual(['first-duel']);
-    addDuels(me.id, 1);
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual(['first-win']);
-    expect(await awardBadges(db.d1, me.id, now)).toEqual([]);
-    addDuels(me.id, 9);
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual(['wins-10']);
-    addDuels(me.id, 40);
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual(['wins-50']);
-    expect(earned(me.id)).toEqual(['first-duel', 'first-win', 'wins-10', 'wins-50']);
+    await addDuels(me.id, 0, 1);
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual(['first-duel']);
+    await addDuels(me.id, 1);
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual(['first-win']);
+    expect(await awardBadges(db.database, me.id, now)).toEqual([]);
+    await addDuels(me.id, 9);
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual(['wins-10']);
+    await addDuels(me.id, 40);
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual(['wins-50']);
+    expect(await earned(me.id)).toEqual(['first-duel', 'first-win', 'wins-10', 'wins-50']);
   });
 
   it('awards every reached WPM tier at once from verified runs only', async () => {
     const me = await createPlayer();
-    addRun(me.id, { wpm: 400, verified: 0 });
-    expect(await awardBadges(db.d1, me.id, now)).toEqual([]);
-    addRun(me.id, { wpm: 100 });
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual([
+    await addRun(me.id, { wpm: 400, verified: 0 });
+    expect(await awardBadges(db.database, me.id, now)).toEqual([]);
+    await addRun(me.id, { wpm: 100 });
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual([
       'wpm-50',
       'wpm-75',
       'wpm-100',
@@ -107,20 +109,20 @@ describe('awardBadges', () => {
 
   it('accuracy badges need a run of at least 10 seconds', async () => {
     const me = await createPlayer();
-    addRun(me.id, { accuracy: 100, durationMs: 4_000 });
-    expect(await awardBadges(db.d1, me.id, now)).toEqual([]);
-    addRun(me.id, { accuracy: 96, durationMs: 12_000 });
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual(['accuracy-95']);
-    addRun(me.id, { accuracy: 99, durationMs: 12_000 });
-    expect((await awardBadges(db.d1, me.id, now)).map((b) => b.id)).toEqual(['accuracy-99']);
+    await addRun(me.id, { accuracy: 100, durationMs: 4_000 });
+    expect(await awardBadges(db.database, me.id, now)).toEqual([]);
+    await addRun(me.id, { accuracy: 96, durationMs: 12_000 });
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual(['accuracy-95']);
+    await addRun(me.id, { accuracy: 99, durationMs: 12_000 });
+    expect((await awardBadges(db.database, me.id, now)).map((b) => b.id)).toEqual(['accuracy-99']);
   });
 });
 
 describe('badges over the API', () => {
   it('lists earned badges on the profile', async () => {
     const me = await createPlayer();
-    addDuels(me.id, 1);
-    await awardBadges(db.d1, me.id, now);
+    await addDuels(me.id, 1);
+    await awardBadges(db.database, me.id, now);
     const profile = await call('GET', `/api/profile/${me.id}`);
     expect(profile.json.badges.map((b: any) => b.id)).toEqual(['first-duel', 'first-win']);
     expect(profile.json.badges[0].earnedAt).toBe(now);
@@ -148,6 +150,6 @@ describe('badges over the API', () => {
     expect(result.status).toBe(200);
     expect(result.json.newBadges.map((b: any) => b.id)).toContain('first-duel');
     expect(result.json.newBadges.map((b: any) => b.id)).toContain('first-win');
-    expect(earned(me.id)).toContain('first-win');
+    expect(await earned(me.id)).toContain('first-win');
   });
 });

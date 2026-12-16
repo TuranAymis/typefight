@@ -4,15 +4,19 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:reset:local": "node -e \"require('fs').rmSync('.wrangler/state',{recursive:true,force:true})\" && wrangler d1 migrations apply DB --local",
+    "dev": "node scripts/dev.mjs",
+    "dev:worker": "wrangler dev",
+    "db:migrate:local": "node scripts/db.mjs migrate",
+    "db:reset:local": "node scripts/db.mjs reset",
+    "db:migrate:worker": "wrangler d1 migrations apply DB --local",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:d1": "vitest run --mode d1",
     "deploy:staging": "wrangler deploy --env staging"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
+    "vite": "^6.1.0",
     "wrangler": "^4.143.0"
   },
   "dependencies": {

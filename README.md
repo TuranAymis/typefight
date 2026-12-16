@@ -1,13 +1,14 @@
 ## Canlı Proje Özeti
 
-> Son güncelleme: 2026-12-12. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
+> Son güncelleme: 2026-12-16. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
 
 ### Durum
 
-Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor. Staging ve production API hazır: D1 migration'ları 0001–0007 iki ortamda uygulandı, production API smoke 10/10 geçti (3 Aralık). Web production alan adı henüz uygulamaya bağlı değil. `main` (`2c6f2bd`) için CI ve staging deploy başarılı (3 Aralık).
+Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor. Staging ve production API hazır: D1 migration'ları 0001–0007 iki ortamda uygulandı, production API smoke 10/10 geçti (3 Aralık). Web production alan adı henüz uygulamaya bağlı değil. `main` (`2c6f2bd`) için CI ve staging deploy başarılı (3 Aralık). Lokal geliştirme ve testler Docker'daki PostgreSQL'de çalışıyor; staging ve production hâlâ Cloudflare D1'de.
 
 ### Son Tamamlananlar
 
+- Lokal ve test veritabanı D1'den Docker PostgreSQL'e taşındı; bazı nakavtla biten düelloların sonucunun reddedilmesi düzeltildi (`[TFIGHT] [09]`, 16 Aralık; PR merge onayı bekliyor)
 - Production D1 migration, secret'lar ve yayın öncesi API kontrolü (`[TFIGHT] [07]`, `[TFIGHT] [08]`, 3 Aralık)
 - Staging D1 migration'ları ve staging smoke testi yeşil (`[TFIGHT] [06]`, 3 Aralık)
 - Gauntlet modu v1.0 kapsamından çıkarıldı (`[TFIGHT] [04]`, 2 Aralık)
@@ -16,6 +17,7 @@ Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efek
 
 ### Senden Beklenenler
 
+- `[TFIGHT] [09]` (#15): PR'ın merge onayı (merge staging'i yeniden yayınlar) ve PostgreSQL'in canlıya ne zaman, nerede alınacağı; canlıdan önce `pg` paketinin onayı
 - `[TFIGHT] [05]` (#6): 05.11 tasarım değişikliklerinin canlı görsel kontrolü; önce web production alan adının uygulamaya bağlanması gerekiyor
 - Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
 - Alpha ve kapalı beta için gerçek oyuncular
@@ -64,7 +66,8 @@ TypeFight is an npm-workspaces monorepo. Responsibilities are strictly separated
 ```
 apps/
   web/            React + Vite + TypeScript client (ui/, store/ with Zustand, CSS Modules).
-  api/            Cloudflare Worker + Hono API (D1 database). Server-side score validation.
+  api/            Hono API: Node + PostgreSQL locally, Cloudflare Worker + D1 when deployed.
+                  Server-side score validation.
 packages/
   engine/         Pure, deterministic game logic. Zero React or DOM dependencies.
                   No window, document, localStorage, performance, or ambient time (Date.now, Math.random).
@@ -83,13 +86,13 @@ All logic under `packages/engine/` is completely deterministic:
 
 ## 🛠️ Technology Stack
 
-- **Backend:** [Cloudflare Workers](https://workers.cloudflare.com/) + [Hono](https://hono.dev/) + Cloudflare D1
+- **Backend:** [Cloudflare Workers](https://workers.cloudflare.com/) + [Hono](https://hono.dev/) + Cloudflare D1 when deployed; Node + [PostgreSQL](https://www.postgresql.org/) 16 in Docker locally
 - **Frontend & Bundler:** [Vite](https://vitejs.dev/) + [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) (Strict Mode)
 - **State Management:** [Zustand](https://zustand-demo.pmnd.rs/)
 - **Styling:** Plain CSS Modules (No Tailwind, no external UI frameworks)
 - **Testing:** [Vitest](https://vitest.dev/) (Node environment, zero-DOM for engine tests)
 - **Linting & Formatting:** ESLint 9 (strict typing, `any` banned, engine purity boundaries) and Prettier
-- **Persistence:** D1 (server) and IndexedDB (client, planned)
+- **Persistence:** PostgreSQL (local server), D1 (deployed server) and IndexedDB (client, planned)
 
 ---
 
@@ -99,6 +102,7 @@ All logic under `packages/engine/` is completely deterministic:
 
 - Node.js (v20+ recommended)
 - npm (v10+)
+- Docker (local database and tests)
 
 ### Installation
 
@@ -109,10 +113,12 @@ npm install
 ### Development Server
 
 ```bash
-npm run dev
+npm run setup:local   # starts PostgreSQL in Docker and applies the migrations
+npm run dev:api       # API on port 8787
+npm run dev           # web, in a second terminal
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Open [http://localhost:5173](http://localhost:5173) in your browser. Details: [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md).
 
 ### Scripts
 
@@ -120,7 +126,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 | ---------------------- | --------------------------------------------------------- |
 | `npm run dev`          | Starts the web dev server (`apps/web`)                    |
 | `npm run build`        | Typechecks and builds production static bundle to `dist/` |
-| `npm test`             | Runs pure engine unit tests with Vitest                   |
+| `npm test`             | Runs all unit tests with Vitest (needs the database)      |
 | `npm run test:watch`   | Runs Vitest in watch mode                                 |
 | `npm run typecheck`    | Validates strict TypeScript compilation (`tsc --noEmit`)  |
 | `npm run lint`         | Runs ESLint with engine boundary & strict rules           |

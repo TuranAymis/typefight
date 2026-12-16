@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_RECOVERY_ATTEMPTS_PER_IP } from './rateLimit';
 import { createApp } from './index';
-import { createTestDb, type TestDb } from './test/d1';
+import { closeTestDb, createTestDb, type TestDb } from './test/db';
 
 let db: TestDb;
 const app = createApp(() => 1_000_000);
@@ -16,7 +16,7 @@ const call = async (
   const response = await app.request(
     path,
     { method: options.method ?? 'POST', headers, body: JSON.stringify(options.body ?? {}) },
-    { DB: db.d1 },
+    { DB: db.database },
   );
   return { status: response.status, json: (await response.json()) as Record<string, string> };
 };
@@ -26,8 +26,10 @@ const newPlayer = async () => {
   return { token: created.json.deviceToken as string, id: created.json.playerId as string };
 };
 
-beforeEach(() => {
-  db = createTestDb();
+afterAll(closeTestDb);
+
+beforeEach(async () => {
+  db = await createTestDb();
 });
 
 describe('recovery code', () => {
@@ -37,7 +39,9 @@ describe('recovery code', () => {
     const created = await call('/api/player/recovery-code', { token: me.token });
     expect(created.status).toBe(200);
     expect(created.json.recoveryCode).toMatch(/^([2-9A-HJKMNP-Z]{5}-){3}[2-9A-HJKMNP-Z]{5}$/);
-    const row = db.raw.prepare('SELECT recovery_hash FROM players WHERE id = ?').get(me.id) as {
+    const row = (await db.raw
+      .prepare('SELECT recovery_hash FROM players WHERE id = ?')
+      .get(me.id)) as {
       recovery_hash: string;
     };
     expect(row.recovery_hash).toMatch(/^[0-9a-f]{64}$/);

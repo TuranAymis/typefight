@@ -43,6 +43,13 @@ export default defineConfig({
     },
   ],
   webServer: [
+    // The real API on its own, freshly emptied PostgreSQL database (needs `docker compose up -d --wait`).
+    {
+      command: 'npm run db:reset:local && npm run dev:api',
+      env: { DATABASE_NAME: 'typefight_e2e', API_PORT: '8787', DISABLE_PLAYER_LIMIT: '1' },
+      url: 'http://localhost:8787/health/db',
+      reuseExistingServer: !process.env['CI'],
+    },
     {
       command: 'npm run dev -w @typefight/web',
       env: { VITE_FEEDBACK_URL: FEEDBACK_URL, VITE_AD_PLACEHOLDERS: 'true' },

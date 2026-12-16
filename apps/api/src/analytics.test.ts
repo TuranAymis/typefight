@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Database } from './db';
 import { createApp } from './index';
 import type { Metrics } from './metrics';
 import { MAX_EVENTS_PER_CLIENT_HOUR, utcDay } from './routes/events';
-import { createTestDb, type TestDb } from './test/d1';
+import { closeTestDb, createTestDb, type TestDb } from './test/db';
 
 const NOW = Date.UTC(2026, 9, 16, 12, 0, 0); // 2026-10-16
 const SECRET = 'metrics-secret-123';
@@ -11,8 +12,10 @@ const CLIENT = 'a'.repeat(32);
 let db: TestDb;
 let app: ReturnType<typeof createApp>;
 
-beforeEach(() => {
-  db = createTestDb();
+afterAll(closeTestDb);
+
+beforeEach(async () => {
+  db = await createTestDb();
   app = createApp(() => NOW);
 });
 
@@ -24,13 +27,13 @@ const post = async (body: unknown, raw?: string) => {
       headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' },
       body: raw ?? JSON.stringify(body),
     },
-    { DB: db.d1 },
+    { DB: db.database },
   );
   return { status: response.status, json: (await response.json()) as Record<string, unknown> };
 };
 
-const rows = () =>
-  db.raw.prepare('SELECT * FROM analytics_events ORDER BY id').all() as {
+const rows = async () =>
+  (await db.raw.prepare('SELECT * FROM analytics_events ORDER BY id').all()) as unknown as {
     client_id: string;
     name: string;
     day: string;
@@ -46,7 +49,7 @@ describe('POST /api/events', () => {
     });
     expect(result.status).toBe(202);
     expect(result.json).toEqual({ accepted: 2 });
-    expect(rows()).toEqual([
+    expect(await rows()).toEqual([
       expect.objectContaining({
         client_id: CLIENT,
         name: 'game_open',
@@ -60,14 +63,14 @@ describe('POST /api/events', () => {
 
   it('ignores any timestamp the client sends', async () => {
     await post({ clientId: CLIENT, events: [{ name: 'game_open', t: 1, day: '1999-01-01' }] });
-    expect(rows()[0]).toMatchObject({ day: '2026-10-16', created_at: NOW });
+    expect((await rows())[0]).toMatchObject({ day: '2026-10-16', created_at: NOW });
   });
 
   it('keeps no personal data: no IP, nickname or free text reaches the table', async () => {
     await post({ clientId: CLIENT, events: [{ name: 'game_open' }] });
-    const columns = Object.keys(rows()[0] ?? {}).sort();
+    const columns = Object.keys((await rows())[0] ?? {}).sort();
     expect(columns).toEqual(['client_id', 'created_at', 'day', 'id', 'name', 'props']);
-    expect(JSON.stringify(rows())).not.toContain('203.0.113.9');
+    expect(JSON.stringify(await rows())).not.toContain('203.0.113.9');
   });
 
   it('rejects the whole batch when any event is outside the schema', async () => {
@@ -85,7 +88,7 @@ describe('POST /api/events', () => {
       expect(result.status).toBe(400);
       expect(result.json).toEqual({ error: 'invalid_events' });
     }
-    expect(rows()).toHaveLength(0);
+    expect(await rows()).toHaveLength(0);
   });
 
   it('rejects bad client ids and malformed bodies', async () => {
@@ -125,13 +128,13 @@ describe('POST /api/events', () => {
     const insert = db.raw.prepare(
       "INSERT INTO analytics_events (client_id, name, day, created_at) VALUES (?, 'game_open', '2026-10-16', ?)",
     );
-    for (let i = 0; i < MAX_EVENTS_PER_CLIENT_HOUR; i++) insert.run(CLIENT, NOW - 3_700_000);
+    for (let i = 0; i < MAX_EVENTS_PER_CLIENT_HOUR; i++) await insert.run(CLIENT, NOW - 3_700_000);
     expect((await post({ clientId: CLIENT, events: [{ name: 'game_open' }] })).status).toBe(202);
   });
 });
 
-const seed = (client: string, name: string, day: string, props = '{}') =>
-  db.raw
+const seed = async (client: string, name: string, day: string, props = '{}') =>
+  await db.raw
     .prepare(
       'INSERT INTO analytics_events (client_id, name, day, created_at, props) VALUES (?, ?, ?, 0, ?)',
     )
@@ -142,7 +145,7 @@ const metrics = async (
 ) => {
   const headers: Record<string, string> = {};
   if (options.token !== null) headers.Authorization = `Bearer ${options.token ?? SECRET}`;
-  const env: { DB: D1Database; METRICS_TOKEN?: string } = { DB: db.d1 };
+  const env: { DB: Database; METRICS_TOKEN?: string } = { DB: db.database };
   if (options.secret !== null) env.METRICS_TOKEN = options.secret ?? SECRET;
   const response = await app.request(
     `/api/admin/metrics${options.days ? `?days=${options.days}` : ''}`,
@@ -181,23 +184,24 @@ describe('GET /api/admin/metrics', () => {
   });
 
   describe('with a known event history', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       // Today is 2026-10-16. Day names below are UTC dates.
       // A: first visit 10-01, back on 10-02 (D1) and 10-08 (D7).
-      for (const day of ['2026-10-01', '2026-10-02', '2026-10-08']) seed('a', 'game_open', day);
+      for (const day of ['2026-10-01', '2026-10-02', '2026-10-08'])
+        await seed('a', 'game_open', day);
       // B: first visit 10-01, never returns.
-      seed('b', 'game_open', '2026-10-01');
+      await seed('b', 'game_open', '2026-10-01');
       // C: first visit 10-01, returns on 10-03 only (day 2: neither D1 nor D7).
-      for (const day of ['2026-10-01', '2026-10-03']) seed('c', 'game_open', day);
+      for (const day of ['2026-10-01', '2026-10-03']) await seed('c', 'game_open', day);
       // E: first visit 10-12 (too recent for D7), back on 10-13.
-      for (const day of ['2026-10-12', '2026-10-13']) seed('e', 'game_open', day);
+      for (const day of ['2026-10-12', '2026-10-13']) await seed('e', 'game_open', day);
       // F: first visit today: too recent for both.
-      seed('f', 'game_open', '2026-10-16');
+      await seed('f', 'game_open', '2026-10-16');
       // Duels: A completes 3 and rematches once, B completes 1.
-      for (let i = 0; i < 3; i++) seed('a', 'duel_completed', '2026-10-02', '{"lang":"en"}');
-      seed('b', 'duel_completed', '2026-10-01');
-      seed('a', 'rematch', '2026-10-02');
-      seed('a', 'glitch_fired', '2026-10-02');
+      for (let i = 0; i < 3; i++) await seed('a', 'duel_completed', '2026-10-02', '{"lang":"en"}');
+      await seed('b', 'duel_completed', '2026-10-01');
+      await seed('a', 'rematch', '2026-10-02');
+      await seed('a', 'glitch_fired', '2026-10-02');
     });
 
     it('computes D1 and D7 retention only over cohorts old enough', async () => {

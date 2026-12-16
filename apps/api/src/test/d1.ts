@@ -1,16 +1,15 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import type { Database, SqlValue, Statement } from '../db';
 
 /**
  * Minimal in-memory D1 stand-in on top of node:sqlite, covering the calls the API uses
- * (prepare/bind/first/all/run). The real migrations are applied, so schema drift fails tests.
+ * (prepare/bind/first/all/run), with the real D1 migrations. See `usesD1` in `db.ts`.
  */
 const migrationsDir = fileURLToPath(new URL('../../migrations/', import.meta.url));
 
-type SqlValue = string | number | null;
-
-class FakeStatement {
+class FakeStatement implements Statement {
   private values: SqlValue[] = [];
 
   constructor(
@@ -38,17 +37,11 @@ class FakeStatement {
   }
 }
 
-export interface TestDb {
-  readonly d1: D1Database;
-  readonly raw: DatabaseSync;
-}
-
-export const createTestDb = (): TestDb => {
+export const createD1 = (): Database => {
   const raw = new DatabaseSync(':memory:');
   raw.exec('PRAGMA foreign_keys = ON');
   for (const file of readdirSync(migrationsDir).sort()) {
     if (file.endsWith('.sql')) raw.exec(readFileSync(`${migrationsDir}${file}`, 'utf8'));
   }
-  const d1 = { prepare: (sql: string) => new FakeStatement(raw, sql) } as unknown as D1Database;
-  return { d1, raw };
+  return { prepare: (sql) => new FakeStatement(raw, sql) };
 };

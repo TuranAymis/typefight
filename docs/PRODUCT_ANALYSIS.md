@@ -15,7 +15,7 @@ Oyun çekirdeği, simülatör, hayalet düello akışı (eşleşme, geri sayım,
 ## Teknik
 
 - Repo: TuranAymis/typefight (43 commit, `main`; son commit 23.10.2026)
-- npm workspaces monorepo: `apps/web` (Vite + React + TypeScript strict, Zustand, düz CSS Modules), `apps/api` (Cloudflare Worker + Hono + D1), `packages/engine` (saf ve deterministik oyun mantığı), `packages/texts` (içerik JSON'u: kelime havuzları, rozetler, cursor efektleri, onboarding, sesler, analytics şeması)
+- npm workspaces monorepo: `apps/web` (Vite + React + TypeScript strict, Zustand, düz CSS Modules), `apps/api` (Hono; lokalde Node + Docker PostgreSQL, yayında Cloudflare Worker + D1), `packages/engine` (saf ve deterministik oyun mantığı), `packages/texts` (içerik JSON'u: kelime havuzları, rozetler, cursor efektleri, onboarding, sesler, analytics şeması)
 - Kurallar (AGENTS.md): UI kütüphanesi ve Tailwind yok, localStorage yok (istemci kalıcılığı IndexedDB), yeni npm paketi eklemeden önce sor, motorda zaman/rastgelelik enjekte edilir
 - Testler: Vitest (motor, texts, web, api: toplam yaklaşık 310 birim test, motor coverage eşiği geçiyor) ve Playwright E2E (45 test, hem normal site hem portal build projesi)
 - CI: GitHub Actions (format, lint, typecheck, test, coverage, E2E, build, CrazyGames build kontrolü)

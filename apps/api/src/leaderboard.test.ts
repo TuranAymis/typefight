@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './index';
 import { LEADERBOARD_CACHE_MS, clearLeaderboardCache } from './routes/leaderboard';
-import { createTestDb, type TestDb } from './test/d1';
+import { closeTestDb, createTestDb, type TestDb } from './test/db';
 
 const DAY = 24 * 60 * 60 * 1000;
 let db: TestDb;
@@ -10,7 +10,7 @@ const app = createApp(() => now);
 
 const get = async (query: string, token?: string) => {
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-  const response = await app.request(`/api/leaderboard${query}`, { headers }, { DB: db.d1 });
+  const response = await app.request(`/api/leaderboard${query}`, { headers }, { DB: db.database });
   return {
     status: response.status,
     cache: response.headers.get('Cache-Control'),
@@ -31,19 +31,19 @@ const addPlayer = async (nickname: string) => {
       body: JSON.stringify({ nickname }),
       headers: { 'Content-Type': 'application/json' },
     },
-    { DB: db.d1 },
+    { DB: db.database },
   );
   const body = (await response.json()) as { playerId: string; deviceToken: string };
   return { id: body.playerId, token: body.deviceToken };
 };
 
-const addRun = (
+const addRun = async (
   playerId: string,
   wpm: number,
   options: { lang?: string; verified?: number; accuracy?: number; at?: number } = {},
 ) => {
   counter += 1;
-  db.raw
+  await db.raw
     .prepare(
       `INSERT INTO sessions (id, player_id, mode, lang, text_id, target_text, seed, token_hash, status,
          started_at, submitted_at, wpm, accuracy, verified)
@@ -60,8 +60,10 @@ const addRun = (
     );
 };
 
-beforeEach(() => {
-  db = createTestDb();
+afterAll(closeTestDb);
+
+beforeEach(async () => {
+  db = await createTestDb();
   now = 10 * DAY + 12 * 60 * 60 * 1000;
   counter = 0;
   clearLeaderboardCache();
@@ -72,10 +74,10 @@ describe('GET /api/leaderboard', () => {
     const a = await addPlayer('Alice');
     const b = await addPlayer('Bobby');
     const c = await addPlayer('Carol');
-    addRun(a.id, 80);
-    addRun(a.id, 95);
-    addRun(b.id, 100);
-    addRun(c.id, 60);
+    await addRun(a.id, 80);
+    await addRun(a.id, 95);
+    await addRun(b.id, 100);
+    await addRun(c.id, 60);
     const { json } = await get('?lang=en&period=all');
     expect(json.entries.map((e) => [e.rank, e.nickname, e.wpm])).toEqual([
       [1, 'Bobby', 100],
@@ -89,16 +91,16 @@ describe('GET /api/leaderboard', () => {
     const cheat = await addPlayer('Cheater');
     const sloppy = await addPlayer('Sloppy');
     const tr = await addPlayer('Turkce');
-    addRun(a.id, 70);
-    addRun(cheat.id, 300, { verified: 0 });
-    addRun(sloppy.id, 200, { accuracy: 80 });
-    addRun(tr.id, 150, { lang: 'tr' });
-    db.raw
+    await addRun(a.id, 70);
+    await addRun(cheat.id, 300, { verified: 0 });
+    await addRun(sloppy.id, 200, { accuracy: 80 });
+    await addRun(tr.id, 150, { lang: 'tr' });
+    await db.raw
       .prepare(
         "INSERT INTO players (id, nickname, token_hash, is_bot, created_at) VALUES ('b', '[BOT] 150', 'bh', 1, 0)",
       )
       .run();
-    addRun('b', 150);
+    await addRun('b', 150);
     expect((await get('?lang=en')).json.entries.map((e) => e.nickname)).toEqual(['Alice']);
     expect((await get('?lang=tr')).json.entries.map((e) => e.nickname)).toEqual(['Turkce']);
   });
@@ -106,9 +108,9 @@ describe('GET /api/leaderboard', () => {
   it('daily only counts runs since UTC midnight, all-time counts everything', async () => {
     const a = await addPlayer('Alice');
     const b = await addPlayer('Bobby');
-    addRun(a.id, 120, { at: 10 * DAY - 1 }); // yesterday 23:59:59.999
-    addRun(a.id, 70, { at: 10 * DAY + 1000 });
-    addRun(b.id, 90, { at: 10 * DAY + 2000 });
+    await addRun(a.id, 120, { at: 10 * DAY - 1 }); // yesterday 23:59:59.999
+    await addRun(a.id, 70, { at: 10 * DAY + 1000 });
+    await addRun(b.id, 90, { at: 10 * DAY + 2000 });
     const daily = await get('?period=daily');
     expect(daily.json.entries.map((e) => [e.nickname, e.wpm])).toEqual([
       ['Bobby', 90],
@@ -122,17 +124,17 @@ describe('GET /api/leaderboard', () => {
   });
 
   it('breaks ties by nickname and respects the limit', async () => {
-    for (const name of ['Zed', 'Amy', 'Bob']) addRun((await addPlayer(name)).id, 80);
+    for (const name of ['Zed', 'Amy', 'Bob']) await addRun((await addPlayer(name)).id, 80);
     const { json } = await get('?limit=2');
     expect(json.entries.map((e) => e.nickname)).toEqual(['Amy', 'Bob']);
   });
 
   it('caches the public list for 60 seconds', async () => {
     const a = await addPlayer('Alice');
-    addRun(a.id, 70);
+    await addRun(a.id, 70);
     const first = await get('');
     expect(first.cache).toBe('public, max-age=60');
-    addRun((await addPlayer('Bobby')).id, 90);
+    await addRun((await addPlayer('Bobby')).id, 90);
     expect((await get('')).json.entries).toHaveLength(1);
     now += LEADERBOARD_CACHE_MS;
     expect((await get('')).json.entries).toHaveLength(2);
@@ -147,7 +149,7 @@ describe('GET /api/leaderboard', () => {
       ['Ddd', 60],
     ] as const) {
       const p = await addPlayer(name);
-      addRun(p.id, wpm);
+      await addRun(p.id, wpm);
       players.push(p);
     }
     const last = players[3]!;

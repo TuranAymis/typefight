@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       open: false,
-      // `npm run dev -w @typefight/api` (wrangler) serves the API on 8787.
+      // `npm run dev -w @typefight/api` serves the API (Docker PostgreSQL) on 8787.
       proxy: { '/api': 'http://localhost:8787' },
     },
   };

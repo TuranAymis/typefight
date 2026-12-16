@@ -68,3 +68,9 @@ export const ghostPosition = (record: SessionRecord, t: number): GhostPosition =
 /** The keystrokes that count for the submitted record, cut at the moment the duel ended. */
 export const trimEvents = (events: readonly KeyEvent[], endsAt: number): KeyEvent[] =>
   events.filter((event) => event.t <= endsAt);
+
+/**
+ * Whole milliseconds to submit for a duel that ended at `endsAt`. Rounded up: keystroke times are
+ * fractional, and the API rejects a record whose last key comes after its duration.
+ */
+export const submittedDuration = (endsAt: number): number => Math.max(Math.ceil(endsAt), 1);
