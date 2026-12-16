@@ -1,20 +1,21 @@
 :root {
-  --bg-primary: #0a0d14;
-  --bg-card: #121824;
-  --bg-card-hover: #182234;
-  --text-primary: #f0f4fc;
-  --text-secondary: #8a99ad;
-  --text-muted: #55657e;
-  --accent-cyan: #00f0ff;
-  --accent-cyan-dim: rgba(0, 240, 255, 0.15);
-  --accent-amber: #fcee0a;
-  --accent-pink: #ff0055;
-  --border-subtle: #1e293b;
-  --border-bright: #00f0ff;
+  /* Design tokens from the TypeFight redesign (dark, technical HUD). Contrast: text and muted labels pass WCAG AA. */
+  --bg-primary: #0a0d12;
+  --bg-card: #11161e;
+  --bg-card-hover: #171e29;
+  --text-primary: #e8eef5;
+  --text-secondary: #9aa7b8;
+  --text-muted: #7c8799;
+  --accent-cyan: #3de0ff;
+  --accent-cyan-dim: rgba(61, 224, 255, 0.14);
+  --accent-amber: #ffc24d;
+  --accent-pink: #ff6b7a;
+  --border-subtle: #253041;
+  --border-bright: #3de0ff;
 
   --font-display: 'Chakra Petch', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 * {

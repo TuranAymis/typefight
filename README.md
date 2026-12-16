@@ -1,6 +1,6 @@
 ## Canlı Proje Özeti
 
-> Son güncelleme: 2026-12-12. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
+> Son güncelleme: 2026-12-16. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
 
 ### Durum
 
@@ -16,7 +16,7 @@ Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efek
 
 ### Senden Beklenenler
 
-- `[TFIGHT] [05]` (#6): 05.11 tasarım değişikliklerinin canlı görsel kontrolü; önce web production alan adının uygulamaya bağlanması gerekiyor
+- `[TFIGHT] [05]` (#6): 05.11 tasarımı lokalde Playwright ile 360/768/1024/1280 genişliklerde kontrol edildi ve düzeltmeleriyle PR'a kondu; merge onayı (merge staging deploy'u tetikler)
 - Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
 - Alpha ve kapalı beta için gerçek oyuncular
 
