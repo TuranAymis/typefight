@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_DATABASE } from '../test/db';
 import { databaseConfig } from './config';
-import { dropSchema, migrate, resetSchema } from './migrate';
+import { dropSchema, ensureDatabase, migrate, resetSchema } from './migrate';
 import { PgConnection } from './pgConnection';
 
 const schema = `test_${randomUUID().replaceAll('-', '')}`;
@@ -29,6 +29,20 @@ beforeEach(async () => {
 afterEach(async () => {
   rmSync(directory, { recursive: true });
   await dropSchema(config, schema);
+});
+
+describe('ensureDatabase', () => {
+  it('creates a missing database once when runs overlap', async () => {
+    const created = { ...databaseConfig(), database: `typefight_${schema}` };
+    await Promise.all([1, 2, 3, 4].map(() => ensureDatabase(created)));
+    const connection = await PgConnection.connect({ ...created, database: 'postgres' });
+    const { rows } = await connection.query('SELECT datname FROM pg_database WHERE datname = $1', [
+      created.database,
+    ]);
+    await connection.script(`DROP DATABASE ${created.database}`);
+    await connection.close();
+    expect(rows).toHaveLength(1);
+  });
 });
 
 describe('migrate', () => {
