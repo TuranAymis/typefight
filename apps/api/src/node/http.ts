@@ -3,15 +3,18 @@ import type { IncomingMessage, RequestListener } from 'node:http';
 /** Far above the largest valid submit (5000 key events). */
 export const MAX_BODY_BYTES = 1024 * 1024;
 
+/**
+ * The body, or undefined when it is too large. The rest is read and dropped: leaving the loop early
+ * would destroy the socket before the client gets its 413.
+ */
 const readBody = async (request: IncomingMessage): Promise<Buffer | undefined> => {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) return undefined;
-    chunks.push(chunk);
+    if (size <= MAX_BODY_BYTES) chunks.push(chunk);
   }
-  return Buffer.concat(chunks);
+  return size <= MAX_BODY_BYTES ? Buffer.concat(chunks) : undefined;
 };
 
 /** Serves a fetch-style handler (the Hono app) with `node:http`. */

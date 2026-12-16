@@ -55,7 +55,7 @@ Birim ve E2E testleri için veritabanı container'ı çalışıyor olmalıdır.
 | `npm run test:d1 -w @typefight/api` | API testlerini D1 yerine geçen SQLite üzerinde koşar (yayındaki yolu korur) |
 | `npm run test:e2e`                  | E2E; API'yi boş `typefight_e2e` veritabanıyla kendisi başlatır              |
 
-E2E'den önce `npm run dev:api` ve `npm run dev` süreçlerini kapat. Playwright kendi sunucularını başlatır; 8787 ya da 5173 doluysa geliştirme veritabanına yazmamak için hata verip durur.
+E2E'den önce `npm run dev:api` ve `npm run dev` süreçlerini kapat. Playwright kendi sunucularını başlatır; kullandığı portlardan biri (8787, 5173, 5180, 4173) doluysa geliştirme veritabanına yazmamak için hata verip durur.
 
 ## Worker'ı lokalde çalıştırmak
 

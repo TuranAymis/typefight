@@ -49,7 +49,7 @@ describe('toRequestListener', () => {
   it('answers 413 to an oversized body and 500 to a crash', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const base = await serve(() => Promise.reject(new Error('secret detail')));
-    const large = await fetch(base, { method: 'POST', body: 'x'.repeat(MAX_BODY_BYTES + 1) });
+    const large = await fetch(base, { method: 'POST', body: 'x'.repeat(3 * MAX_BODY_BYTES) });
     expect(large.status).toBe(413);
     const crash = await fetch(base);
     expect(crash.status).toBe(500);

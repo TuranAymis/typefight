@@ -67,13 +67,13 @@ export default defineConfig({
         VITE_AD_PLACEHOLDERS: 'true',
       },
       url: 'http://localhost:5180',
-      reuseExistingServer: !process.env['CI'],
+      reuseExistingServer: false,
     },
     {
       command:
         'npm run build:crazygames && npm run preview -w @typefight/web -- --outDir dist-crazygames --port 4173 --strictPort',
       url: 'http://localhost:4173',
-      reuseExistingServer: !process.env['CI'],
+      reuseExistingServer: false,
       env: {
         VITE_API_BASE: PORTAL_API_BASE,
         VITE_FEEDBACK_URL: FEEDBACK_URL,
