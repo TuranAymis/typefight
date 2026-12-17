@@ -16,6 +16,7 @@ import {
   MAX_HP,
   ghostPosition,
   liveDuel,
+  submittedDuration,
   trimEvents,
 } from '../../duel/duelLive';
 import { useCenteredLine } from '../hooks/useCenteredLine';
@@ -362,7 +363,7 @@ export const DuelScreen = () => {
         sessionId: duel.sessionId,
         sessionToken: duel.sessionToken,
         events: trimEvents(events, endsAt),
-        durationMs: Math.max(Math.round(endsAt), 1),
+        durationMs: submittedDuration(endsAt),
       };
       const send = async () => {
         const result = await submitDuel(token, submission);

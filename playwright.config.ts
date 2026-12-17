@@ -43,23 +43,37 @@ export default defineConfig({
     },
   ],
   webServer: [
+    // The real API on its own, freshly emptied PostgreSQL database (needs `docker compose up -d --wait`).
+    {
+      command: 'npm run db:reset:local && npm run dev:api',
+      env: { DATABASE_NAME: 'typefight_e2e', API_PORT: '8787', DISABLE_PLAYER_LIMIT: '1' },
+      url: 'http://localhost:8787/health/db',
+      // A running dev API would write the tests' players to the development database.
+      reuseExistingServer: false,
+    },
     {
       command: 'npm run dev -w @typefight/web',
-      env: { VITE_FEEDBACK_URL: FEEDBACK_URL, VITE_AD_PLACEHOLDERS: 'true' },
+      // Empty API base: requests go through the dev proxy to the API above, never to a deployed one.
+      env: { VITE_API_BASE: '', VITE_FEEDBACK_URL: FEEDBACK_URL, VITE_AD_PLACEHOLDERS: 'true' },
       url: 'http://localhost:5173',
-      reuseExistingServer: !process.env['CI'],
+      reuseExistingServer: false,
     },
     {
       command: 'npm run dev -w @typefight/web -- --port 5180 --strictPort',
-      env: { ...ADSENSE_ENV, VITE_FEEDBACK_URL: FEEDBACK_URL, VITE_AD_PLACEHOLDERS: 'true' },
+      env: {
+        ...ADSENSE_ENV,
+        VITE_API_BASE: '',
+        VITE_FEEDBACK_URL: FEEDBACK_URL,
+        VITE_AD_PLACEHOLDERS: 'true',
+      },
       url: 'http://localhost:5180',
-      reuseExistingServer: !process.env['CI'],
+      reuseExistingServer: false,
     },
     {
       command:
         'npm run build:crazygames && npm run preview -w @typefight/web -- --outDir dist-crazygames --port 4173 --strictPort',
       url: 'http://localhost:4173',
-      reuseExistingServer: !process.env['CI'],
+      reuseExistingServer: false,
       env: {
         VITE_API_BASE: PORTAL_API_BASE,
         VITE_FEEDBACK_URL: FEEDBACK_URL,

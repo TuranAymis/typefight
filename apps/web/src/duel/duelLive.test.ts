@@ -1,7 +1,7 @@
 import { RECORD_VERSION, simulateDuel } from '@typefight/engine';
 import type { SessionRecord } from '@typefight/engine';
 import { describe, expect, it } from 'vitest';
-import { ghostPosition, liveDuel, trimEvents } from './duelLive';
+import { ghostPosition, liveDuel, submittedDuration, trimEvents } from './duelLive';
 
 const TEXT = 'the quick brown fox jumps over the lazy dog while the sun sets slowly';
 
@@ -131,5 +131,14 @@ describe('trimEvents', () => {
       { t: 20, key: 'b' },
     ];
     expect(trimEvents(events, 10)).toEqual([events[0]]);
+  });
+});
+
+describe('submittedDuration', () => {
+  it('never ends before the last counted keystroke', () => {
+    // A knockout lands on the keystroke itself, so the end time is as fractional as the key's.
+    expect(submittedDuration(1234.4)).toBe(1235);
+    expect(submittedDuration(60_000)).toBe(60_000);
+    expect(submittedDuration(0)).toBe(1);
   });
 });

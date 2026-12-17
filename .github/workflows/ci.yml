@@ -32,8 +32,12 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait
       - name: Run unit tests
         run: npm test
+      - name: Run API tests on the D1 stand-in
+        run: npm run test:d1 -w @typefight/api
       - name: Check engine coverage
         run: npm run test:engine
       - name: Install Playwright Chromium

@@ -18,7 +18,7 @@ The following stack is strictly fixed. Do not replace, upgrade, or add alternati
 - **Frontend & Bundler:** Vite + React + TypeScript (strict mode enabled), in `apps/web`.
 - **State Management:** Zustand.
 - **Styling:** Plain CSS Modules only.
-- **Backend:** Cloudflare Worker + Hono in `apps/api`, Cloudflare D1 for storage. Web deploys to Cloudflare Pages.
+- **Backend:** Hono in `apps/api`. Local development and tests: Node server + PostgreSQL 16 in Docker. Deployed environments until go-live on Turan's server: Cloudflare Worker + Cloudflare D1; web deploys to Cloudflare Pages.
 - **Testing:** Vitest (unit) + Playwright (E2E). Lint/format: ESLint + Prettier.
   - **No Phaser, no 2D/3D game engine libraries.**
   - **No UI component libraries (no MUI, Shadcn, Chakra, etc.), no Tailwind CSS.**
@@ -34,7 +34,8 @@ The following stack is strictly fixed. Do not replace, upgrade, or add alternati
 apps/web/src/
   ui/        React components, screens, layout, and CSS modules.
   store/     Zustand stores bridging UI and engine.
-apps/api/    Cloudflare Worker + Hono API and D1 migrations.
+apps/api/    Hono API. src/index.ts is the Worker entry (D1), src/node/ the local server and PostgreSQL access.
+             migrations/ is for the deployed D1, migrations-postgres/ for PostgreSQL.
 packages/
   engine/    Pure game logic. MUST NOT import react, react-dom, or touch document/window.
              Plain functions, state reducers/models, and types only.
@@ -87,7 +88,8 @@ noticed for months.
 
 ## 5. Explicit "DO NOT DO" List
 
-- **DO NOT** add another backend framework or database; the backend is Worker + Hono + D1 only.
+- **DO NOT** add another backend framework or database; the backend is Hono with PostgreSQL (Docker, local and tests) and, until go-live, Worker + D1 (deployed).
+- **DO NOT** write API SQL that only one of the two databases accepts, and add every schema change to both `apps/api/migrations/` and `apps/api/migrations-postgres/`. `npm test` runs on PostgreSQL, `npm run test:d1 -w @typefight/api` on the D1 stand-in.
 - **DO NOT** install or use Phaser or any game engine library.
 - **DO NOT** use UI libraries (MUI, Radix, Lucide, Tailwind, etc.). Use plain CSS modules.
 - **DO NOT** use `localStorage` or `sessionStorage`. Client persistence will be IndexedDB later.
@@ -135,16 +137,17 @@ bundle cost.
 
 - Install: `npm ci` (Node 22, npm workspaces)
 - Dev server: `npm run dev`
-- Fully local (no cloud, no Docker): `npm run setup:local` (local D1 migrations), then `npm run dev:api` + `npm run dev`; reset with `npm run db:reset:local`. See `docs/LOCAL_DEV.md`
+- Fully local (no cloud; needs Docker): `npm run setup:local` (starts PostgreSQL, applies the migrations), then `npm run dev:api` + `npm run dev`; reset with `npm run db:reset:local`. See `docs/LOCAL_DEV.md`
 - Quality: `npm run format:check`, `npm run lint`, `npm run typecheck` (all three: `npm run check`)
-- Unit tests: `npm test`; engine coverage: `npm run test:engine`
+- Unit and E2E tests need the database container: `docker compose up -d --wait`
+- Unit tests: `npm test`; API suite on the D1 stand-in: `npm run test:d1 -w @typefight/api`; engine coverage: `npm run test:engine`
 - E2E (Playwright, page objects, smoke/regression): `npm run test:e2e` (first run: `npx playwright install chromium`)
 - Build: `npm run build`; CrazyGames portal build: `npm run build:crazygames`; script tests: `npm run test:scripts`
 - Smoke test against a deployed API/web: `npm run smoke` (see `docs/monitoring.md`)
 
 ## 11. CI and Deployment
 
-- `.github/workflows/ci.yml` runs on every pull request and push to `main`: format check, lint, typecheck, unit tests, engine coverage, E2E, builds and portal build checks.
+- `.github/workflows/ci.yml` runs on every pull request and push to `main`: format check, lint, typecheck, unit tests (PostgreSQL in Docker, then the D1 stand-in), engine coverage, E2E, builds and portal build checks.
 - `.github/workflows/deploy-staging.yml` runs on every push to `main`: applies staging D1 migrations, deploys the staging API Worker and the web app to Cloudflare Pages (staging), then runs the smoke test. A merge to `main` therefore deploys staging and migrates the staging database.
 
 ## 12. Project Tracking and Documentation

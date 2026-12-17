@@ -1,10 +1,19 @@
 # @typefight/api
 
-Cloudflare Worker + Hono API.
+Hono API. It runs in two places with the same routes and SQL:
 
-Run locally with `npm run dev -w @typefight/api`. The `GET /health` endpoint returns `{ "status": "ok" }`.
+| Where                       | Entry                              | Database                | Migrations             |
+| --------------------------- | ---------------------------------- | ----------------------- | ---------------------- |
+| Local development and tests | `scripts/dev.mjs` (Node)           | PostgreSQL 16 in Docker | `migrations-postgres/` |
+| Staging and production      | `src/index.ts` (Cloudflare Worker) | Cloudflare D1           | `migrations/`          |
 
-The `DB` binding connects the Worker to the `typefight-db` D1 database. `GET /health/db` checks the connection with `SELECT 1 AS ok` and returns `{ "status": "ok", "db": true }` when it succeeds.
+Run locally with `npm run setup:local` and `npm run dev:api` from the repository root (see `docs/LOCAL_DEV.md`). Routes use the small `Database` interface in `src/db.ts`; D1 satisfies it as is and `src/node/postgres.ts` implements it for PostgreSQL. Keep queries in the SQL both databases accept, and add a schema change to both migration directories: `npm test` runs on PostgreSQL, `npm run test:d1` runs the same suite on a SQLite stand-in for D1.
+
+`src/node/pgConnection.ts` is a small PostgreSQL client without dependencies (new packages need approval). It has no TLS, and `src/node/config.ts` accepts only addresses on this machine. Replace it with the `pg` driver before connecting to a database elsewhere.
+
+The `GET /health` endpoint returns `{ "status": "ok" }`.
+
+In the deployed environments the `DB` binding connects the Worker to the `typefight-db` D1 database. `GET /health/db` checks the connection with `SELECT 1 AS ok` and returns `{ "status": "ok", "db": true }` when it succeeds.
 
 `GET /api/profile/:id` includes `cursorEffect` (default: `default`). `PUT /api/player/cursor-effect` accepts `{ "effectId": "pulse" }` with the player's device token as a Bearer token. It returns `{ "effectId": "pulse" }`, rejects unknown effects with 400 and locked effects with 403, and limits each authenticated player to 20 attempts per ten minutes (429 with `Retry-After`). Migration `0006_cursor_effect.sql` adds the saved selection and write-budget table; apply it before deploying this endpoint.
 
@@ -16,4 +25,4 @@ The `DB` binding connects the Worker to the `typefight-db` D1 database. `GET /he
 
 The web app sends events only when the player has not enabled Do Not Track or Global Privacy Control. To also load Cloudflare Web Analytics, build the web app with `VITE_CF_BEACON_TOKEN=<32-char site token>`; without it no third-party script is loaded.
 
-Local `wrangler dev` uses a local D1 simulator. To check the remote database manually, run `npx wrangler d1 execute typefight-db --remote --command "SELECT 1"`.
+`npm run dev:worker` runs the Worker itself against a local D1 simulator (`npm run db:migrate:worker` first). To check the remote database manually, run `npx wrangler d1 execute typefight-db --remote --command "SELECT 1"`.

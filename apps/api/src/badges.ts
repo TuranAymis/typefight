@@ -1,5 +1,6 @@
 import { BADGES, BADGE_MIN_ACCURACY_RUN_MS } from '@typefight/texts';
 import type { BadgeDefinition } from '@typefight/texts';
+import type { Database } from './db';
 
 interface Stats {
   duelsPlayed: number;
@@ -8,7 +9,7 @@ interface Stats {
   bestLongAccuracy: number;
 }
 
-const loadStats = async (db: D1Database, playerId: string): Promise<Stats> => {
+const loadStats = async (db: Database, playerId: string): Promise<Stats> => {
   const duels = await db
     .prepare(
       `SELECT COUNT(*) AS played, COALESCE(SUM(CASE WHEN winner = 'player' THEN 1 ELSE 0 END), 0) AS won
@@ -47,11 +48,11 @@ const CONDITIONS: Readonly<Record<string, (stats: Stats) => boolean>> = {
 
 /**
  * Grants every badge whose condition is now met and returns the ones that are new. Call after a
- * verified result has been stored. A badge is earned once (primary key + INSERT OR IGNORE), so
+ * verified result has been stored. A badge is earned once (primary key + ON CONFLICT DO NOTHING), so
  * calling this repeatedly is safe. Unverified runs never count because stats read verified rows only.
  */
 export const awardBadges = async (
-  db: D1Database,
+  db: Database,
   playerId: string,
   now: number,
 ): Promise<readonly BadgeDefinition[]> => {
@@ -67,7 +68,10 @@ export const awardBadges = async (
   for (const badge of BADGES) {
     if (have.has(badge.id) || !CONDITIONS[badge.id]?.(stats)) continue;
     const insert = await db
-      .prepare('INSERT OR IGNORE INTO badges (player_id, badge_id, earned_at) VALUES (?, ?, ?)')
+      .prepare(
+        `INSERT INTO badges (player_id, badge_id, earned_at) VALUES (?, ?, ?)
+         ON CONFLICT DO NOTHING`,
+      )
       .bind(playerId, badge.id, now)
       .run();
     if (insert.meta.changes > 0) fresh.push(badge);

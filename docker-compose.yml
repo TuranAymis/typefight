@@ -1,0 +1,23 @@
+# Local development and test database. Not used by any deployed environment.
+name: typefight
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: typefight
+      POSTGRES_PASSWORD: typefight
+      POSTGRES_DB: typefight
+    ports:
+      - '127.0.0.1:54340:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the temporary server of the first start listens on the socket only.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U typefight -d typefight']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:

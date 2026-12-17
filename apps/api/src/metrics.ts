@@ -1,5 +1,6 @@
 import { ANALYTICS_EVENTS } from '@typefight/texts';
 import type { AnalyticsEventName } from '@typefight/texts';
+import type { Database } from './db';
 import { utcDay } from './routes/events';
 
 export interface Retention {
@@ -31,42 +32,48 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ratio = (part: number, whole: number): number | null =>
   whole === 0 ? null : Math.round((part / whole) * 1000) / 1000;
 
-const retention = async (
-  db: D1Database,
-  from: string,
-  today: string,
-  afterDays: number,
-): Promise<Retention> => {
-  // A visitor counts as retained when they open the game again exactly `afterDays` days after their
-  // first visit (UTC dates). Only cohorts old enough to have had that chance are counted.
-  const row = await db
+interface CohortRow {
+  first_day: string;
+  day: string;
+  clients: number;
+}
+
+/** Opens per first-visit day (the cohort) and visit day, for cohorts that started at `from` or later. */
+const loadCohorts = async (db: Database, from: string): Promise<readonly CohortRow[]> => {
+  const { results } = await db
     .prepare(
       `WITH first_visit AS (
          SELECT client_id, MIN(day) AS first_day
          FROM analytics_events WHERE name = 'game_open' GROUP BY client_id
        )
-       SELECT COUNT(*) AS eligible,
-         COALESCE(SUM(EXISTS (
-           SELECT 1 FROM analytics_events e
-           WHERE e.client_id = first_visit.client_id AND e.name = 'game_open'
-             AND e.day = date(first_visit.first_day, '+' || ? || ' day')
-         )), 0) AS retained
-       FROM first_visit
-       WHERE first_day >= ? AND first_day <= date(?, '-' || ? || ' day')`,
+       SELECT f.first_day, e.day, COUNT(DISTINCT e.client_id) AS clients
+       FROM first_visit f JOIN analytics_events e ON e.client_id = f.client_id
+       WHERE e.name = 'game_open' AND f.first_day >= ?
+       GROUP BY f.first_day, e.day`,
     )
-    .bind(String(afterDays), from, today, String(afterDays))
-    .first<{ eligible: number; retained: number }>();
-  const eligible = row?.eligible ?? 0;
-  const retained = row?.retained ?? 0;
+    .bind(from)
+    .all<CohortRow>();
+  return results;
+};
+
+/**
+ * A visitor counts as retained when they open the game again exactly `afterDays` days after their
+ * first visit (UTC dates). Only cohorts old enough to have had that chance are counted.
+ */
+const retention = (cohorts: readonly CohortRow[], now: number, afterDays: number): Retention => {
+  const lastEligibleDay = utcDay(now - afterDays * DAY_MS);
+  let eligible = 0;
+  let retained = 0;
+  for (const { first_day: firstDay, day, clients } of cohorts) {
+    if (firstDay > lastEligibleDay) continue;
+    if (day === firstDay) eligible += clients;
+    if (day === utcDay(Date.parse(firstDay) + afterDays * DAY_MS)) retained += clients;
+  }
   return { eligible, retained, rate: ratio(retained, eligible) };
 };
 
 /** Product metrics from the anonymous event log, for the last `days` days including today (UTC). */
-export const computeMetrics = async (
-  db: D1Database,
-  now: number,
-  days: number,
-): Promise<Metrics> => {
+export const computeMetrics = async (db: Database, now: number, days: number): Promise<Metrics> => {
   const window = Math.min(Math.max(Math.floor(days), 1), MAX_WINDOW_DAYS);
   const today = utcDay(now);
   const from = utcDay(now - (window - 1) * DAY_MS);
@@ -96,11 +103,13 @@ export const computeMetrics = async (
     .prepare(
       `SELECT day,
          COUNT(DISTINCT CASE WHEN name = 'game_open' THEN client_id END) AS opens,
-         COALESCE(SUM(name = 'duel_completed'), 0) AS duels_completed
+         SUM(CASE WHEN name = 'duel_completed' THEN 1 ELSE 0 END) AS duels_completed
        FROM analytics_events WHERE day >= ? GROUP BY day ORDER BY day`,
     )
     .bind(from)
     .all<{ day: string; opens: number; duels_completed: number }>();
+
+  const cohorts = await loadCohorts(db, from);
 
   const players = dueling?.total ?? 0;
   return {
@@ -109,8 +118,8 @@ export const computeMetrics = async (
     counts,
     activeClients: active?.total ?? 0,
     retention: {
-      d1: await retention(db, from, today, 1),
-      d7: await retention(db, from, today, 7),
+      d1: retention(cohorts, now, 1),
+      d7: retention(cohorts, now, 7),
     },
     duels: {
       completed: counts.duel_completed,

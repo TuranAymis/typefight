@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { CURSOR_EFFECTS } from '@typefight/texts';
 import { createApp } from './index';
-import { createTestDb, type TestDb } from './test/d1';
+import { closeTestDb, createTestDb, type TestDb } from './test/db';
 
 let db: TestDb;
 let now = 1_000_000;
@@ -20,13 +20,15 @@ const select = (body: unknown, auth: string | null = token) =>
       },
       body: JSON.stringify(body),
     },
-    { DB: db.d1 },
+    { DB: db.database },
   );
 const profile = async () =>
-  (await app.request(`/api/profile/${playerId}`, {}, { DB: db.d1 })).json();
+  (await app.request(`/api/profile/${playerId}`, {}, { DB: db.database })).json();
+
+afterAll(closeTestDb);
 
 beforeEach(async () => {
-  db = createTestDb();
+  db = await createTestDb();
   now = 1_000_000;
   const response = await app.request(
     '/api/player',
@@ -35,21 +37,20 @@ beforeEach(async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nickname: 'Ada' }),
     },
-    { DB: db.d1 },
+    { DB: db.database },
   );
   const body = (await response.json()) as { deviceToken: string; playerId: string };
   token = body.deviceToken;
   playerId = body.playerId;
 });
-afterEach(() => db.raw.close());
 
 describe('cursor effects', () => {
   it('defaults old/null profiles and persists each earned effect and a reset', async () => {
     expect(await profile()).toMatchObject({ cursorEffect: 'default' });
-    db.raw.prepare('UPDATE players SET cursor_effect = NULL WHERE id = ?').run(playerId);
+    await db.raw.prepare('UPDATE players SET cursor_effect = NULL WHERE id = ?').run(playerId);
     expect(await profile()).toMatchObject({ cursorEffect: 'default' });
     for (const effect of CURSOR_EFFECTS.filter(({ unlockBadgeId }) => unlockBadgeId)) {
-      db.raw
+      await db.raw
         .prepare('INSERT INTO badges (player_id, badge_id, earned_at) VALUES (?, ?, ?)')
         .run(playerId, effect.unlockBadgeId, now);
       const response = await select({ effectId: effect.id });
@@ -70,10 +71,10 @@ describe('cursor effects', () => {
   );
 
   it('rejects locked effects even when another player owns the badge', async () => {
-    db.raw
+    await db.raw
       .prepare('INSERT INTO players (id, nickname, token_hash, created_at) VALUES (?, ?, ?, ?)')
       .run('other', 'Other', 'other-token-hash', now);
-    db.raw
+    await db.raw
       .prepare('INSERT INTO badges (player_id, badge_id, earned_at) VALUES (?, ?, ?)')
       .run('other', 'first-win', now);
     for (const effect of CURSOR_EFFECTS.filter(({ unlockBadgeId }) => unlockBadgeId)) {

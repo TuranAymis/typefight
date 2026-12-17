@@ -2,6 +2,7 @@ import { glitchForText } from './duelText';
 import type { SessionRecord } from '@typefight/engine';
 import type { TextPassage } from '@typefight/texts';
 import { ensureBotSession, nearestBotLevel } from './bots';
+import type { Database } from './db';
 
 export const RATING_WINDOWS = [100, 200, 400, 800] as const;
 export const RECENT_OPPONENT_LIMIT = 10;
@@ -45,7 +46,7 @@ const GHOST_SELECT = `
  * among the player's last 10 opponents. Starts at +-100 rating and widens; closest rating wins.
  */
 export const findRealGhost = async (
-  db: D1Database,
+  db: Database,
   input: { playerId: string; rating: number; lang: 'en' | 'tr'; textId: string },
 ): Promise<Opponent | undefined> => {
   for (const window of RATING_WINDOWS) {
@@ -81,7 +82,7 @@ export const findRealGhost = async (
  * never the player's own run.
  */
 export const findOpponentBySession = async (
-  db: D1Database,
+  db: Database,
   input: { playerId: string; sessionId: string; lang: 'en' | 'tr' },
 ): Promise<Opponent | undefined> => {
   const row = await db
@@ -96,12 +97,12 @@ export const findOpponentBySession = async (
 };
 
 /** Typical speed of the player, used to choose a bot level. New players start at 50 WPM. */
-export const expectedWpm = async (db: D1Database, playerId: string): Promise<number> => {
+export const expectedWpm = async (db: Database, playerId: string): Promise<number> => {
   const row = await db
     .prepare(
       `SELECT AVG(wpm) AS average FROM (
          SELECT wpm FROM sessions WHERE player_id = ? AND status = 'submitted' AND verified = 1
-         ORDER BY submitted_at DESC LIMIT 10)`,
+         ORDER BY submitted_at DESC LIMIT 10) AS recent`,
     )
     .bind(playerId)
     .first<{ average: number | null }>();
@@ -110,7 +111,7 @@ export const expectedWpm = async (db: D1Database, playerId: string): Promise<num
 
 /** Always returns an opponent: a real ghost when one fits, otherwise a clearly labelled bot. */
 export const findOpponent = async (
-  db: D1Database,
+  db: Database,
   now: number,
   input: { playerId: string; rating: number; lang: 'en' | 'tr'; passage: TextPassage },
 ): Promise<Opponent> => {

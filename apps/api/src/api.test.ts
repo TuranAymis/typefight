@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from './index';
 import { DURATION_TOLERANCE_MS, SESSION_TTL_MS } from './routes/session';
 import { humanEvents } from './antiCheat.test';
 import { MAX_NEW_PLAYERS_PER_IP, MAX_STARTS_PER_PLAYER, START_WINDOW_MS } from './rateLimit';
-import { createTestDb, type TestDb } from './test/d1';
+import { closeTestDb, createTestDb, type TestDb, usesD1 } from './test/db';
 
 let db: TestDb;
 let now = 1_000_000;
@@ -20,7 +20,7 @@ const call = async (
   const init: RequestInit = { method, headers };
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
   const response = await app.request(path, init, {
-    DB: db.d1,
+    DB: db.database,
     ...options.env,
   });
   return { status: response.status, json: (await response.json()) as Record<string, unknown> };
@@ -36,8 +36,10 @@ const createPlayer = async (nickname?: string) => {
 const typeAll = (text: string, startMs = 0, stepMs = 100) =>
   [...text].map((key, index) => ({ t: startMs + index * stepMs, key }));
 
-beforeEach(() => {
-  db = createTestDb();
+afterAll(closeTestDb);
+
+beforeEach(async () => {
+  db = await createTestDb();
   now = 1_000_000;
 });
 
@@ -47,7 +49,7 @@ describe('POST /api/player', () => {
     expect(response.status).toBe(201);
     const token = response.json.deviceToken as string;
     expect(token).toMatch(/^[0-9a-f]{64}$/);
-    const row = db.raw.prepare('SELECT * FROM players').get() as { token_hash: string };
+    const row = (await db.raw.prepare('SELECT * FROM players').get()) as { token_hash: string };
     expect(row.token_hash).not.toBe(token);
     expect(row.token_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(row)).not.toContain(token);
@@ -66,7 +68,7 @@ describe('POST /api/player', () => {
     expect(again.json.created).toBe(false);
     expect(again.json.playerId).toBe(first.json.playerId);
     expect(again.json.deviceToken).toBeUndefined();
-    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM players').get()).toEqual({ n: 1 });
+    expect(await db.raw.prepare('SELECT COUNT(*) AS n FROM players').get()).toEqual({ n: 1 });
   });
 
   it('rejects bad and profane nicknames without creating a player', async () => {
@@ -76,7 +78,7 @@ describe('POST /api/player', () => {
       expect(response.json.error).toBe('invalid_nickname');
     }
     expect((await call('POST', '/api/player', { body: { nickname: 42 } })).status).toBe(400);
-    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM players').get()).toEqual({ n: 0 });
+    expect(await db.raw.prepare('SELECT COUNT(*) AS n FROM players').get()).toEqual({ n: 0 });
   });
 
   it('lets a recognised player change the nickname, with the same checks', async () => {
@@ -116,7 +118,9 @@ describe('POST /api/session/start', () => {
     expect(typeof response.json.text).toBe('string');
     expect(typeof response.json.seed).toBe('number');
     expect(response.json.sessionToken).toMatch(/^[0-9a-f]{64}$/);
-    const row = db.raw.prepare('SELECT token_hash FROM sessions').get() as { token_hash: string };
+    const row = (await db.raw.prepare('SELECT token_hash FROM sessions').get()) as {
+      token_hash: string;
+    };
     expect(row.token_hash).not.toBe(response.json.sessionToken);
   });
 
@@ -158,7 +162,7 @@ describe('POST /api/session/submit', () => {
     const result = response.json.result as { accuracy: number; wpm: number };
     expect(result.accuracy).toBe(100);
     expect(result.wpm).toBeGreaterThan(0);
-    const row = db.raw.prepare('SELECT * FROM sessions').get() as {
+    const row = (await db.raw.prepare('SELECT * FROM sessions').get()) as {
       status: string;
       wpm: number;
       accuracy: number;
@@ -187,7 +191,7 @@ describe('POST /api/session/submit', () => {
     const result = response.json.result as { wpm: number; accuracy: number };
     expect(result.wpm).toBeLessThan(200);
     expect(result.accuracy).toBeLessThan(100);
-    const row = db.raw.prepare('SELECT wpm FROM sessions').get() as { wpm: number };
+    const row = (await db.raw.prepare('SELECT wpm FROM sessions').get()) as { wpm: number };
     expect(row.wpm).toBe(result.wpm);
   });
 
@@ -260,7 +264,9 @@ describe('POST /api/session/submit', () => {
       const response = await call('POST', '/api/session/submit', { token: s.token, body });
       expect([400, 422]).toContain(response.status);
     }
-    expect(db.raw.prepare('SELECT status FROM sessions').get()).toEqual({ status: 'started' });
+    expect(await db.raw.prepare('SELECT status FROM sessions').get()).toEqual({
+      status: 'started',
+    });
   });
 });
 
@@ -286,16 +292,16 @@ describe('GET /api/profile/:id', () => {
       `INSERT INTO sessions (id, player_id, mode, lang, text_id, target_text, seed, token_hash, status, started_at, wpm, accuracy)
        VALUES (?, ?, 'simulator', 'en', 'en-001', 'x', 1, 'h', ?, 0, ?, ?)`,
     );
-    insertSession.run('s1', playerId, 'submitted', 60, 100);
-    insertSession.run('s2', playerId, 'submitted', 80, 95);
-    insertSession.run('s3', playerId, 'started', 200, 10);
+    await insertSession.run('s1', playerId, 'submitted', 60, 100);
+    await insertSession.run('s2', playerId, 'submitted', 80, 95);
+    await insertSession.run('s3', playerId, 'started', 200, 10);
     const insertDuel = db.raw.prepare(
       'INSERT INTO duels (id, player_id, winner, created_at) VALUES (?, ?, ?, 0)',
     );
-    insertDuel.run('d1', playerId, 'player');
-    insertDuel.run('d2', playerId, 'player');
-    insertDuel.run('d3', playerId, 'opponent');
-    insertDuel.run('d4', playerId, 'draw');
+    await insertDuel.run('d1', playerId, 'player');
+    await insertDuel.run('d2', playerId, 'player');
+    await insertDuel.run('d3', playerId, 'opponent');
+    await insertDuel.run('d4', playerId, 'draw');
 
     const profile = await call('GET', `/api/profile/${playerId}`);
     expect(profile.json).toMatchObject({
@@ -309,19 +315,22 @@ describe('GET /api/profile/:id', () => {
 });
 
 describe('schema', () => {
-  it('has the ghost-query indexes and refuses orphan rows', () => {
-    const indexes = db.raw
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'")
-      .all()
-      .map((row) => (row as { name: string }).name);
-    expect(indexes).toEqual(
+  it('has the ghost-query indexes and refuses orphan rows', async () => {
+    const indexes = await db.raw
+      .prepare(
+        usesD1
+          ? "SELECT name FROM sqlite_master WHERE type = 'index'"
+          : 'SELECT indexname AS name FROM pg_indexes WHERE schemaname = current_schema()',
+      )
+      .all();
+    expect(indexes.map((row) => row['name'])).toEqual(
       expect.arrayContaining(['idx_sessions_ghost', 'idx_sessions_player', 'idx_duels_player']),
     );
-    expect(() =>
+    await expect(
       db.raw
         .prepare("INSERT INTO badges (player_id, badge_id, earned_at) VALUES ('nobody', 'b', 0)")
         .run(),
-    ).toThrow();
+    ).rejects.toThrow(/foreign key/i);
   });
 });
 
@@ -371,7 +380,9 @@ describe('anti-abuse', () => {
     const blocked = await call('POST', '/api/player', { body: {}, ip });
     expect(blocked.status).toBe(429);
     expect(blocked.json.error).toBe('rate_limited');
-    const rows = db.raw.prepare('SELECT ip_hash FROM players').all() as { ip_hash: string }[];
+    const rows = (await db.raw.prepare('SELECT ip_hash FROM players').all()) as {
+      ip_hash: string;
+    }[];
     expect(rows.every((row) => row.ip_hash !== null && !row.ip_hash.includes('203'))).toBe(true);
   });
 
@@ -405,7 +416,7 @@ describe('anti-abuse', () => {
     expect(response.status).toBe(200);
     expect(response.json.verified).toBe(false);
     expect(response.json.flags).toBeUndefined();
-    expect(db.raw.prepare('SELECT verified, flags FROM sessions').get()).toMatchObject({
+    expect(await db.raw.prepare('SELECT verified, flags FROM sessions').get()).toMatchObject({
       verified: 0,
       flags: 'too_regular',
     });
@@ -425,9 +436,9 @@ describe('anti-abuse', () => {
       `INSERT INTO sessions (id, player_id, mode, lang, text_id, target_text, seed, token_hash, status, started_at, submitted_at, wpm, accuracy, verified)
        VALUES (?, ?, 'simulator', 'en', 'en-001', 'x', 1, 'h', 'submitted', 0, ?, ?, 98, 1)`,
     );
-    insert.run('h1', playerId, 1, 40);
-    insert.run('h2', playerId, 2, 42);
-    insert.run('h3', playerId, 3, 41);
+    await insert.run('h1', playerId, 1, 40);
+    await insert.run('h2', playerId, 2, 42);
+    await insert.run('h3', playerId, 3, 41);
 
     const started = await start(token);
     now += 120_000;
@@ -448,7 +459,9 @@ describe('anti-abuse', () => {
     });
     expect(response.status).toBe(200);
     expect(response.json.verified).toBe(false);
-    const row = db.raw.prepare("SELECT flags FROM sessions WHERE id != 'h1' AND wpm > 100").get();
+    const row = await db.raw
+      .prepare("SELECT flags FROM sessions WHERE id != 'h1' AND wpm > 100")
+      .get();
     expect(row).toMatchObject({ flags: expect.stringContaining('wpm_jump') });
 
     const profile = await call('GET', `/api/profile/${playerId}`);
@@ -456,13 +469,22 @@ describe('anti-abuse', () => {
     expect(profile.json.sessions).toBe(4);
   });
 
-  it('only verified sessions are visible to the ghost index', () => {
-    const plan = db.raw
+  it('indexes verified so the ghost query skips unverified sessions', async () => {
+    const columns = await db.raw
       .prepare(
-        "EXPLAIN QUERY PLAN SELECT id FROM sessions WHERE mode = 'simulator' AND lang = 'en' AND status = 'submitted' AND verified = 1 AND wpm BETWEEN 40 AND 60",
+        usesD1
+          ? "SELECT name FROM pragma_index_info('idx_sessions_ghost') ORDER BY seqno"
+          : `SELECT attname AS name FROM pg_attribute
+             WHERE attrelid = to_regclass('idx_sessions_ghost') ORDER BY attnum`,
       )
-      .all() as { detail: string }[];
-    expect(plan.map((row) => row.detail).join(' ')).toContain('idx_sessions_ghost');
+      .all();
+    expect(columns.map((row) => row['name'])).toEqual([
+      'mode',
+      'lang',
+      'status',
+      'verified',
+      'wpm',
+    ]);
   });
 });
 
@@ -488,7 +510,7 @@ describe('session token lifecycle', () => {
     });
     expect(late.status).toBe(410);
     expect(
-      db.raw.prepare("SELECT COUNT(*) AS n FROM sessions WHERE status = 'submitted'").get(),
+      await db.raw.prepare("SELECT COUNT(*) AS n FROM sessions WHERE status = 'submitted'").get(),
     ).toEqual({ n: 1 });
   });
 });

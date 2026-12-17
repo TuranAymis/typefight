@@ -3,6 +3,7 @@ import { computeResult, RECORD_VERSION } from '@typefight/engine';
 import type { SessionRecord } from '@typefight/engine';
 import type { TextPassage } from '@typefight/texts';
 import { sha256Hex } from './crypto';
+import type { Database } from './db';
 
 /** Cold-start opponents so a duel is never empty. Always labelled as bots, never hidden. */
 export const BOT_WPM_LEVELS = [30, 50, 70, 90, 120, 150] as const;
@@ -58,7 +59,7 @@ export const nearestBotLevel = (expectedWpm: number): BotLevel => {
 
 /** Creates the bot player and its session for this text if missing (idempotent). */
 export const ensureBotSession = async (
-  db: D1Database,
+  db: Database,
   now: number,
   level: BotLevel,
   passage: TextPassage,
@@ -68,8 +69,8 @@ export const ensureBotSession = async (
   const result = computeResult(record);
   await db
     .prepare(
-      `INSERT OR IGNORE INTO players (id, nickname, token_hash, is_bot, rating, created_at)
-       VALUES (?, ?, ?, 1, ?, ?)`,
+      `INSERT INTO players (id, nickname, token_hash, is_bot, rating, created_at)
+       VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT DO NOTHING`,
     )
     .bind(
       botPlayerId(level),
@@ -81,9 +82,10 @@ export const ensureBotSession = async (
     .run();
   await db
     .prepare(
-      `INSERT OR IGNORE INTO sessions (id, player_id, mode, lang, text_id, target_text, seed, token_hash,
+      `INSERT INTO sessions (id, player_id, mode, lang, text_id, target_text, seed, token_hash,
          status, started_at, submitted_at, duration_ms, wpm, raw_wpm, accuracy, consistency, record_json, verified)
-       VALUES (?, ?, 'duel', ?, ?, ?, 0, 'bot', 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+       VALUES (?, ?, 'duel', ?, ?, ?, 0, 'bot', 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, 1)
+       ON CONFLICT DO NOTHING`,
     )
     .bind(
       sessionId,

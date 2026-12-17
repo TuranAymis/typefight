@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { sha256Hex } from './crypto';
+import type { Database } from './db';
 import type { AppContext } from './types';
 
 export const START_WINDOW_MS = 10 * 60 * 1000;
@@ -15,7 +16,7 @@ export const clientIpHash = async (context: Context<AppContext>): Promise<string
 };
 
 const count = async (
-  db: D1Database,
+  db: Database,
   sql: string,
   ...values: (string | number)[]
 ): Promise<number> => {
@@ -27,7 +28,7 @@ const count = async (
 };
 
 export const tooManySessionStarts = async (
-  db: D1Database,
+  db: Database,
   now: number,
   playerId: string,
   ipHash: string | null,
@@ -51,7 +52,7 @@ export const tooManySessionStarts = async (
 };
 
 export const tooManyNewPlayers = async (
-  db: D1Database,
+  db: Database,
   now: number,
   ipHash: string | null,
 ): Promise<boolean> => {
@@ -69,7 +70,7 @@ export const RECOVERY_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_RECOVERY_ATTEMPTS_PER_IP = 10;
 
 export const tooManyRecoveryAttempts = async (
-  db: D1Database,
+  db: Database,
   now: number,
   ipHash: string | null,
 ): Promise<boolean> => {
@@ -84,7 +85,7 @@ export const tooManyRecoveryAttempts = async (
 };
 
 export const recordRecoveryAttempt = async (
-  db: D1Database,
+  db: Database,
   now: number,
   ipHash: string | null,
 ): Promise<void> => {

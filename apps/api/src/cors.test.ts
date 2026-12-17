@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { originAllowed } from './cors';
 import { createApp } from './index';
-import { createTestDb } from './test/d1';
+import { closeTestDb, createTestDb } from './test/db';
 
 const GAME = 'https://game.crazygames.com';
 const ALLOWED = 'https://www.typefight.io, https://*.crazygames.com';
@@ -36,11 +36,13 @@ describe('originAllowed', () => {
   });
 });
 
+afterAll(closeTestDb);
+
 describe('CORS middleware', () => {
   const app = createApp(() => 1_000_000);
-  const request = (path: string, init: RequestInit, allowed: string | undefined = ALLOWED) =>
+  const request = async (path: string, init: RequestInit, allowed: string | undefined = ALLOWED) =>
     app.request(path, init, {
-      DB: createTestDb().d1,
+      DB: (await createTestDb()).database,
       ALLOWED_ORIGINS: allowed,
       METRICS_TOKEN: 's',
     });
@@ -92,7 +94,7 @@ describe('CORS middleware', () => {
     const response = await app.request(
       '/api/leaderboard?lang=en&period=daily',
       { headers: { Origin: GAME } },
-      { DB: createTestDb().d1 },
+      { DB: (await createTestDb()).database },
     );
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
