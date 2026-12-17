@@ -1,6 +1,6 @@
 ## Canlı Proje Özeti
 
-> Son güncelleme: 2026-12-16. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
+> Son güncelleme: 2026-12-17. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
 
 ### Durum
 
@@ -8,7 +8,8 @@ Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efek
 
 ### Son Tamamlananlar
 
-- Lokal ve test veritabanı D1'den Docker PostgreSQL'e taşındı; bazı nakavtla biten düelloların sonucunun reddedilmesi düzeltildi (`[TFIGHT] [09]`, 16 Aralık; PR merge onayı bekliyor)
+- Lokal ve test veritabanı D1'den Docker PostgreSQL'e taşındı; bazı nakavtla biten düelloların sonucunun reddedilmesi düzeltildi (`[TFIGHT] [09]`, 16 Aralık, PR #17)
+- 05.11 tasarımı `main`'e alındı; 360/768/1024/1280 genişliklerde lokal görsel kontrol yapıldı, bulgular düzeltildi (`[TFIGHT] [05]`, PR #16, 16 Aralık)
 - Production D1 migration, secret'lar ve yayın öncesi API kontrolü (`[TFIGHT] [07]`, `[TFIGHT] [08]`, 3 Aralık)
 - Staging D1 migration'ları ve staging smoke testi yeşil (`[TFIGHT] [06]`, 3 Aralık)
 - Gauntlet modu v1.0 kapsamından çıkarıldı (`[TFIGHT] [04]`, 2 Aralık)
@@ -17,8 +18,7 @@ Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efek
 
 ### Senden Beklenenler
 
-- `[TFIGHT] [09]` (#15): PR'ın merge onayı (merge staging'i yeniden yayınlar) ve PostgreSQL'in canlıya ne zaman, nerede alınacağı; canlıdan önce `pg` paketinin onayı
-- `[TFIGHT] [05]` (#6): 05.11 tasarım değişikliklerinin canlı görsel kontrolü; önce web production alan adının uygulamaya bağlanması gerekiyor
+- `[TFIGHT] [09]` (#15): PostgreSQL'in canlıya ne zaman, nerede alınacağı; canlıdan önce `pg` paketinin onayı
 - Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
 - Alpha ve kapalı beta için gerçek oyuncular
 
