@@ -1,13 +1,14 @@
 ## Canlı Proje Özeti
 
-> Son güncelleme: 2026-12-17. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
+> Son güncelleme: 2026-12-22. Kaynak: repo git geçmişi, issue'lar, PR'lar ve Actions koşuları.
 
 ### Durum
 
-Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor. Staging ve production API hazır: D1 migration'ları 0001–0007 iki ortamda uygulandı, production API smoke 10/10 geçti (3 Aralık). Web production alan adı henüz uygulamaya bağlı değil. `main` (`2c6f2bd`) için CI ve staging deploy başarılı (3 Aralık). Lokal geliştirme ve testler Docker'daki PostgreSQL'de çalışıyor; staging ve production hâlâ Cloudflare D1'de.
+Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efektler çalışıyor. Staging ve production API hazır: D1 migration'ları 0001–0007 iki ortamda uygulandı, production API smoke 10/10 geçti (3 Aralık). Web production alan adı henüz uygulamaya bağlı değil. `main` (`2c6f2bd`) için CI ve staging deploy başarılı (3 Aralık). Lokal geliştirme ve testler Docker'daki PostgreSQL'de çalışıyor; staging ve production hâlâ Cloudflare D1'de. Kendi sunucuda Docker ile yayın için imaj ve kurulum adımları hazır, kurulum yapılmadı ([`docs/DEPLOY.md`](docs/DEPLOY.md)).
 
 ### Son Tamamlananlar
 
+- Sunucu sürümü: API ve web tek container'da, PostgreSQL 16 ile; kurulum provası HTTPS üzerinden 12/12 smoke geçti (22 Aralık)
 - Lokal ve test veritabanı D1'den Docker PostgreSQL'e taşındı; bazı nakavtla biten düelloların sonucunun reddedilmesi düzeltildi (`[TFIGHT] [09]`, 16 Aralık, PR #17)
 - 05.11 tasarımı `main`'e alındı; 360/768/1024/1280 genişliklerde lokal görsel kontrol yapıldı, bulgular düzeltildi (`[TFIGHT] [05]`, PR #16, 16 Aralık)
 - Production D1 migration, secret'lar ve yayın öncesi API kontrolü (`[TFIGHT] [07]`, `[TFIGHT] [08]`, 3 Aralık)
@@ -18,7 +19,8 @@ Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efek
 
 ### Senden Beklenenler
 
-- `[TFIGHT] [09]` (#15): PostgreSQL'in canlıya ne zaman, nerede alınacağı; canlıdan önce `pg` paketinin onayı
+- Canlı adresin seçilmesi (öneri: `typefight.kurala.fun`), DNS kaydı ve sunucuya kurulum onayı ([`docs/DEPLOY.md`](docs/DEPLOY.md))
+- Gizlilik metninin okunup onaylanması (`docs/privacy-policy-draft.md`)
 - Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
 - Alpha ve kapalı beta için gerçek oyuncular
 

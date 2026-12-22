@@ -1,0 +1,5 @@
+# Caddy site; change the address if another domain is chosen (docs/DEPLOY.md).
+typefight.kurala.fun {
+	encode zstd gzip
+	reverse_proxy typefight-app:8787
+}
