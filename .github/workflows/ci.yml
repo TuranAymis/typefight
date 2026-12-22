@@ -46,6 +46,8 @@ jobs:
         run: npm run test:e2e
       - name: Build
         run: npm run build
+      - name: Build the production image
+        run: docker build --tag typefight-app .
       - name: Test the portal build checks
         run: npm run test:scripts
       - name: Build and check the CrazyGames build

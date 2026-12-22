@@ -34,7 +34,8 @@ The following stack is strictly fixed. Do not replace, upgrade, or add alternati
 apps/web/src/
   ui/        React components, screens, layout, and CSS modules.
   store/     Zustand stores bridging UI and engine.
-apps/api/    Hono API. src/index.ts is the Worker entry (D1), src/node/ the local server and PostgreSQL access.
+apps/api/    Hono API. src/index.ts is the Worker entry (D1), src/node/ the Node servers (local and production)
+             and PostgreSQL access.
              migrations/ is for the deployed D1, migrations-postgres/ for PostgreSQL.
 packages/
   engine/    Pure game logic. MUST NOT import react, react-dom, or touch document/window.
@@ -148,6 +149,7 @@ bundle cost.
 ## 11. CI and Deployment
 
 - `.github/workflows/ci.yml` runs on every pull request and push to `main`: format check, lint, typecheck, unit tests (PostgreSQL in Docker, then the D1 stand-in), engine coverage, E2E, builds and portal build checks.
+- The production server (Docker, own server) is updated by hand with `scripts/deploy.sh`; no workflow deploys it. Steps, settings and the image: `docs/DEPLOY.md`.
 - `.github/workflows/deploy-staging.yml` runs on every push to `main`: applies staging D1 migrations, deploys the staging API Worker and the web app to Cloudflare Pages (staging), then runs the smoke test. A merge to `main` therefore deploys staging and migrates the staging database.
 
 ## 12. Project Tracking and Documentation

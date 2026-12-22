@@ -1,0 +1,33 @@
+# Production on the server. No published ports: the reverse proxy reaches typefight-app over the shared
+# "proxy" network, and the app reaches the shared PostgreSQL over the "db" network.
+# Run through scripts/deploy.sh (docs/DEPLOY.md).
+name: typefight
+services:
+  typefight-app:
+    build:
+      context: ..
+      args:
+        VITE_FEEDBACK_URL: ${VITE_FEEDBACK_URL:-}
+    image: typefight-app:latest
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set it in the server's .env}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    networks: [proxy, db]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    # The server finishes the running requests within 10 seconds.
+    stop_grace_period: 15s
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
+  db:
+    external: true
+    name: ${DB_NETWORK:-db}

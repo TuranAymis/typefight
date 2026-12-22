@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/dist-crazygames
+**/.git
+**/.env
+**/.env.*
+**/.dev.vars
+**/.wrangler
+**/coverage
+**/test-results
+**/playwright-report
+.github
+docs
+e2e
+media

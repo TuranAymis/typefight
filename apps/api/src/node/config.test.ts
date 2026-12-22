@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { databaseConfig } from './config';
+import { containerDatabaseConfig, databaseConfig } from './config';
 
 describe('databaseConfig', () => {
   it('defaults to the Docker database, also for an empty value', () => {
@@ -22,5 +22,30 @@ describe('databaseConfig', () => {
     'postgres://u:p@localhost',
   ])('refuses %s', (url) => {
     expect(() => databaseConfig({ DATABASE_URL: url })).toThrow('DATABASE_URL');
+  });
+});
+
+describe('containerDatabaseConfig', () => {
+  it('reads the address of a container', () => {
+    expect(
+      containerDatabaseConfig({ DATABASE_URL: 'postgresql://typefight:p@db-postgres-1:5432/main' }),
+    ).toEqual({
+      host: 'db-postgres-1',
+      port: 5432,
+      user: 'typefight',
+      password: 'p',
+      database: 'main',
+    });
+  });
+
+  it.each([
+    undefined,
+    '',
+    'postgres://u:p@db.example.com/main',
+    'postgres://u:p@10.0.0.5/main',
+    'postgres://u:p@167772165/main',
+    'postgres://u:p@[2001:db8::1]/main',
+  ])('refuses %s', (url) => {
+    expect(() => containerDatabaseConfig({ DATABASE_URL: url })).toThrow('DATABASE_URL');
   });
 });

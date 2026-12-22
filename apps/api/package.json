@@ -9,6 +9,7 @@
     "db:migrate:local": "node scripts/db.mjs migrate",
     "db:reset:local": "node scripts/db.mjs reset",
     "db:migrate:worker": "wrangler d1 migrations apply DB --local",
+    "build": "vite build --config vite.server.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:d1": "vitest run --mode d1",

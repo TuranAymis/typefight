@@ -3,8 +3,9 @@ import { connect as connectSocket, type Socket } from 'node:net';
 import type { SqlValue } from '../db';
 
 /**
- * A small PostgreSQL client (wire protocol 3.0) for the local database: parameterised queries,
- * SQL scripts and SCRAM-SHA-256 login. It has no TLS, so `config.ts` only lets it reach this machine.
+ * A small PostgreSQL client (wire protocol 3.0): parameterised queries,
+ * SQL scripts and SCRAM-SHA-256 login. It has no TLS, so `config.ts` only lets it reach this machine or
+ * a container on the same private Docker network.
  */
 export interface PgConfig {
   readonly host: string;
@@ -36,6 +37,7 @@ export class PgError extends Error {
 
 const PROTOCOL_VERSION = 196608;
 const CONNECT_TIMEOUT_MS = 10_000;
+const KEEP_ALIVE_MS = 30_000;
 const HEADER_BYTES = 5;
 /** int8, int2, int4, float4, float8, numeric: returned as numbers, as D1 does. */
 const NUMERIC_TYPE_OIDS = new Set([20, 21, 23, 700, 701, 1700]);
@@ -201,6 +203,8 @@ export class PgConnection {
 
   static async connect(config: PgConfig): Promise<PgConnection> {
     const socket = connectSocket({ host: config.host, port: config.port });
+    // Finds out about a database host that went away without closing the connection.
+    socket.setKeepAlive(true, KEEP_ALIVE_MS);
     const connection = new PgConnection(socket, config);
     const timer = setTimeout(
       () => connection.fail(new Error('Timed out connecting to PostgreSQL')),
