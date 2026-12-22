@@ -1,0 +1,57 @@
+/* Privacy pages: plain static files, no script and nothing loaded from another site. Colors as in src/index.css. */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #0a0d12;
+  color: #e8eef5;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h1 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.updated {
+  margin-top: 0;
+  color: #9aa7b8;
+}
+
+li {
+  margin-bottom: 0.5rem;
+}
+
+a {
+  color: #3de0ff;
+}
+
+a:focus-visible {
+  outline: 2px solid #3de0ff;
+  outline-offset: 3px;
+}

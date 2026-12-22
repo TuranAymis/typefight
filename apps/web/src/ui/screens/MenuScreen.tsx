@@ -1,6 +1,7 @@
 import { useAppStore, useIdentityStore } from '../../store';
 import { useEffect } from 'react';
 import { useOnboardingStore } from '../../store/useOnboardingStore';
+import { PrivacyLinks } from '../PrivacyLinks';
 import styles from './Screens.module.css';
 
 export const MenuScreen = () => {
@@ -140,6 +141,7 @@ export const MenuScreen = () => {
           </button>
         </div>
       </div>
+      <PrivacyLinks />
     </div>
   );
 };
