@@ -61,7 +61,7 @@ Oyun çekirdeği, simülatör, hayalet düello akışı (eşleşme, geri sayım,
 
 ## Dokümanlar
 
-`docs/spec.md` (Türkçe, yetkili tasarım dokümanı), `docs/portal-crazygames.md`, `docs/privacy-policy-draft.md`, `apps/api/README.md`. Orijinal proje spesifikasyonu (TypeFight.io Project Specification Document) ve "Güncel Durum — 16.10.2026" notu Notion alt sayfalarında kalır; bu repoda ayrı bir kopyası yoktur.
+`docs/spec.md` (Türkçe, yetkili tasarım dokümanı), `docs/portal-crazygames.md`, `apps/web/public/gizlilik.html` ve `privacy.html` (yayındaki gizlilik metni), `apps/api/README.md`. Orijinal proje spesifikasyonu (TypeFight.io Project Specification Document) ve "Güncel Durum — 16.10.2026" notu Notion alt sayfalarında kalır; bu repoda ayrı bir kopyası yoktur.
 
 ## 05.11.2026 güncellemesi
 

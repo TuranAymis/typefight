@@ -112,3 +112,18 @@
   color: var(--text-muted);
   text-decoration: line-through;
 }
+
+.privacyLinks {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.privacyLinks a {
+  color: var(--text-secondary);
+}
+
+.privacyLinks a:hover,
+.privacyLinks a:focus-visible {
+  color: var(--text-primary);
+}

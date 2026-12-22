@@ -20,7 +20,6 @@ Testte. Simülatör, hayalet düellosu, Elo, liderlik, rozetler ve kozmetik efek
 ### Senden Beklenenler
 
 - Canlı adresin seçilmesi (öneri: `typefight.kurala.fun`), DNS kaydı ve sunucuya kurulum onayı ([`docs/DEPLOY.md`](docs/DEPLOY.md))
-- Gizlilik metninin okunup onaylanması (`docs/privacy-policy-draft.md`)
 - Glitch efektlerinin arayüze bağlanıp bağlanmayacağı (kurucu kararı)
 - Alpha ve kapalı beta için gerçek oyuncular
 

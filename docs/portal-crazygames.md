@@ -31,7 +31,7 @@ stays a later option. Sources: <https://docs.crazygames.com/requirements/technic
 | Mobile: no text selection                                                | done   | `html[data-portal] body { user-select: none }`, inputs excluded          |
 | Prevent page scroll on space/arrow keys                                  | partly | space is prevented by the typing surfaces; the game never uses arrow keys, so they can still scroll a page that overflows |
 | Works in Chrome and Edge                                                 | to verify | manual test on both                                                   |
-| Privacy policy when personal data is collected                           | draft  | `docs/privacy-policy-draft.md` (needs your review and a public URL)      |
+| Privacy policy when personal data is collected                           | done   | `/privacy.html` and `/gizlilik.html` on the public site (`apps/web/public/`) |
 | iOS: resume `AudioContext` on a touch                                    | done   | the sound player resumes a suspended context on every cue                |
 | Smooth on a 4 GB Chromebook                                              | to verify | manual test if you have one                                           |
 
@@ -76,7 +76,7 @@ meets the Full Launch SDK items.
 
 - [ ] Create the developer account and a game entry in the CrazyGames developer portal
 - [ ] Fill in title, description, tags, thumbnails/screenshots and the video if asked
-- [ ] Publish the privacy policy at a public URL and link it (see the draft)
+- [ ] Link the public privacy policy (`/privacy.html` on the game's own site)
 - [ ] Set `ALLOWED_ORIGINS` and deploy the API (step 1), apply migrations `0006` and `0007`
 - [ ] Upload the zip from step 3, open the preview, play a duel and check the browser console for
       CORS errors (if there are any, the preview origin is missing from `ALLOWED_ORIGINS`)
